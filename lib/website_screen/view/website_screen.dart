@@ -129,21 +129,25 @@ class _WebsitesScreenState extends State<WebsitesScreen> {
               _buildActionButton(
                 context,
                 'Deploy Frontend',
+                Icons.web,
                 () => _showConfirmDialog(context, 'Deploy Frontend', domain),
               ),
               _buildActionButton(
                 context,
                 'Deploy Code',
+                Icons.code,
                 () => _showConfirmDialog(context, 'Deploy Codebase', domain),
               ),
               _buildActionButton(
                 context,
                 'MTN Shares',
+                Icons.trending_up,
                 () => _showMTNModal(context),
               ),
               _buildActionButton(
                 context,
                 'Manage Hosting',
+                Icons.dns,
                 () => Navigator.pushNamed(context, '/hosting'),
               ),
             ],
@@ -156,6 +160,7 @@ class _WebsitesScreenState extends State<WebsitesScreen> {
   Widget _buildActionButton(
     BuildContext context,
     String text,
+    IconData icon,
     VoidCallback onPressed,
   ) {
     return ElevatedButton(
@@ -166,11 +171,22 @@ class _WebsitesScreenState extends State<WebsitesScreen> {
         side: BorderSide(color: AppColors.border),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
         elevation: 0,
+        padding: EdgeInsets.symmetric(horizontal: 8, vertical: 4),
       ),
-      child: Text(
-        text,
-        style: TextStyle(fontSize: 12),
-        textAlign: TextAlign.center,
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 16, color: AppColors.textPrimary),
+          SizedBox(width: 6),
+          Expanded(
+            child: Text(
+              text,
+              style: TextStyle(fontSize: 12),
+              textAlign: TextAlign.center,
+              overflow: TextOverflow.ellipsis,
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -272,7 +288,7 @@ class _WebsitesScreenState extends State<WebsitesScreen> {
                 textAlign: TextAlign.center,
               ),
               SizedBox(height: 20),
-              Container(
+              SizedBox(
                 width: double.infinity,
                 child: ElevatedButton(
                   onPressed: () => Navigator.of(context).pop(),
@@ -296,7 +312,7 @@ class _WebsitesScreenState extends State<WebsitesScreen> {
   }
 
   void _showMTNModal(BuildContext context) {
-    final _amountController = TextEditingController();
+    final amountController = TextEditingController();
     double rate = 12.45;
 
     showDialog(
@@ -304,7 +320,7 @@ class _WebsitesScreenState extends State<WebsitesScreen> {
       builder: (BuildContext context) {
         return StatefulBuilder(
           builder: (context, setState) {
-            double amount = double.tryParse(_amountController.text) ?? 0;
+            double amount = double.tryParse(amountController.text) ?? 0;
             double units = amount / rate;
 
             return AlertDialog(
@@ -350,7 +366,7 @@ class _WebsitesScreenState extends State<WebsitesScreen> {
                         ),
                         Divider(height: 30),
                         TextField(
-                          controller: _amountController,
+                          controller: amountController,
                           keyboardType: TextInputType.number,
                           decoration: InputDecoration(
                             labelText: 'Convert Amount (\$)',
@@ -462,7 +478,7 @@ class _WebsitesScreenState extends State<WebsitesScreen> {
                 textAlign: TextAlign.center,
               ),
               SizedBox(height: 20),
-              Container(
+              SizedBox(
                 width: double.infinity,
                 child: ElevatedButton(
                   onPressed: () => Navigator.of(context).pop(),

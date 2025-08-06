@@ -427,7 +427,7 @@ class _HostingScreenState extends State<HostingScreen> {
                 textAlign: TextAlign.center,
               ),
               SizedBox(height: 20),
-              Container(
+              SizedBox(
                 width: double.infinity,
                 child: ElevatedButton(
                   onPressed: () {

@@ -1,6 +1,8 @@
+// dashboard_screen.dart - Updated with multiple accounts and navigation to transactions screen
 import 'package:autobiz_app/const/app_colors.dart';
+import 'package:autobiz_app/transaction_screen/view/transaction_screen.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart'; // Required for Clipboard functionality
+import 'package:flutter/services.dart';
 
 class DashboardScreen extends StatefulWidget {
   const DashboardScreen({super.key});
@@ -10,6 +12,15 @@ class DashboardScreen extends StatefulWidget {
 }
 
 class _DashboardScreenState extends State<DashboardScreen> {
+  // Mock data for multiple accounts
+  final List<String> userAccounts = [
+    'ACC-4A7B-9X2K-1M8P',
+    'ACC-7C3D-2N9L-4X6R',
+    'ACC-1F8G-5P7T-9B2V',
+  ];
+
+  int currentAccountIndex = 0;
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -75,7 +86,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
               ),
               SizedBox(height: 20),
 
-              // Account Section
+              // Account Section with scrollable accounts
               Container(
                 width: double.infinity,
                 padding: EdgeInsets.all(15),
@@ -86,96 +97,124 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      'Account Number',
-                      style: TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.w600,
-                        color: AppColors.textPrimary,
-                      ),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Text(
+                          'Account Numbers',
+                          style: TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.w600,
+                            color: AppColors.textPrimary,
+                          ),
+                        ),
+                        Text(
+                          '${currentAccountIndex + 1} of ${userAccounts.length}',
+                          style: TextStyle(
+                            fontSize: 12,
+                            color: AppColors.textSecondary,
+                          ),
+                        ),
+                      ],
                     ),
                     SizedBox(height: 10),
                     Container(
-                      padding: EdgeInsets.all(12),
-                      decoration: BoxDecoration(
-                        color: Colors.white,
-                        borderRadius: BorderRadius.circular(8),
-                      ),
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          Text(
-                            'ACC-4A7B-9X2K-1M8P',
-                            style: TextStyle(
-                              fontFamily: 'monospace',
-                              fontSize: 14,
-                              color: AppColors.textPrimary,
+                      height: 120,
+                      child: PageView.builder(
+                        onPageChanged: (index) {
+                          setState(() {
+                            currentAccountIndex = index;
+                          });
+                        },
+                        itemCount: userAccounts.length,
+                        itemBuilder: (context, index) {
+                          return Container(
+                            margin: EdgeInsets.only(right: 8),
+                            padding: EdgeInsets.all(12),
+                            decoration: BoxDecoration(
+                              color: Colors.white,
+                              borderRadius: BorderRadius.circular(8),
                             ),
-                          ),
-                          GestureDetector(
-                            onTap: () async {
-                              try {
-                                await Clipboard.setData(
-                                  ClipboardData(text: 'ACC-4A7B-9X2K-1M8P'),
-                                );
-                                if (mounted) {
-                                  ScaffoldMessenger.of(context).showSnackBar(
-                                    SnackBar(
-                                      content: Row(
+                            child: Column(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                Row(
+                                  mainAxisAlignment:
+                                      MainAxisAlignment.spaceBetween,
+                                  children: [
+                                    Expanded(
+                                      child: Column(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
                                         children: [
-                                          Icon(
-                                            Icons.check_circle,
-                                            color: Colors.white,
-                                            size: 20,
-                                          ),
-                                          SizedBox(width: 8),
                                           Text(
-                                            'Account number copied to clipboard!',
+                                            'Account ${index + 1}',
+                                            style: TextStyle(
+                                              fontSize: 12,
+                                              color: AppColors.textSecondary,
+                                            ),
+                                          ),
+                                          SizedBox(height: 4),
+                                          Text(
+                                            userAccounts[index],
+                                            style: TextStyle(
+                                              fontFamily: 'monospace',
+                                              fontSize: 14,
+                                              color: AppColors.textPrimary,
+                                              fontWeight: FontWeight.w500,
+                                            ),
                                           ),
                                         ],
                                       ),
-                                      backgroundColor: AppColors.success,
-                                      duration: Duration(seconds: 2),
-                                      behavior: SnackBarBehavior.floating,
-                                      shape: RoundedRectangleBorder(
-                                        borderRadius: BorderRadius.circular(8),
+                                    ),
+                                    GestureDetector(
+                                      onTap: () =>
+                                          _copyToClipboard(userAccounts[index]),
+                                      child: Container(
+                                        padding: EdgeInsets.symmetric(
+                                          horizontal: 12,
+                                          vertical: 6,
+                                        ),
+                                        decoration: BoxDecoration(
+                                          color: AppColors.success,
+                                          borderRadius: BorderRadius.circular(
+                                            6,
+                                          ),
+                                        ),
+                                        child: Text(
+                                          'Copy',
+                                          style: TextStyle(
+                                            fontSize: 12,
+                                            color: Colors.white,
+                                            fontWeight: FontWeight.w500,
+                                          ),
+                                        ),
                                       ),
                                     ),
-                                  );
-                                }
-                              } catch (e) {
-                                if (mounted) {
-                                  ScaffoldMessenger.of(context).showSnackBar(
-                                    SnackBar(
-                                      content: Text(
-                                        'Failed to copy account number',
-                                      ),
-                                      backgroundColor: AppColors.error,
-                                    ),
-                                  );
-                                }
-                              }
-                            },
-                            child: Container(
-                              padding: EdgeInsets.symmetric(
-                                horizontal: 12,
-                                vertical: 6,
-                              ),
-                              decoration: BoxDecoration(
-                                color: AppColors.success,
-                                borderRadius: BorderRadius.circular(6),
-                              ),
-                              child: Text(
-                                'Copy',
-                                style: TextStyle(
-                                  fontSize: 12,
-                                  color: Colors.white,
-                                  fontWeight: FontWeight.w500,
+                                  ],
                                 ),
-                              ),
+                                SizedBox(height: 12),
+                                Row(
+                                  children: userAccounts.asMap().entries.map((
+                                    entry,
+                                  ) {
+                                    return Container(
+                                      width: 8,
+                                      height: 8,
+                                      margin: EdgeInsets.only(right: 4),
+                                      decoration: BoxDecoration(
+                                        shape: BoxShape.circle,
+                                        color: entry.key == index
+                                            ? AppColors.primary
+                                            : AppColors.border,
+                                      ),
+                                    );
+                                  }).toList(),
+                                ),
+                              ],
                             ),
-                          ),
-                        ],
+                          );
+                        },
                       ),
                     ),
                   ],
@@ -229,7 +268,14 @@ class _DashboardScreenState extends State<DashboardScreen> {
                           ),
                         ),
                         GestureDetector(
-                          onTap: () => _showAllActivity(context),
+                          onTap: () {
+                            Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                builder: (context) => TransactionsScreen(),
+                              ),
+                            );
+                          },
                           child: Text(
                             'View All',
                             style: TextStyle(
@@ -334,6 +380,40 @@ class _DashboardScreenState extends State<DashboardScreen> {
         ),
       ),
     );
+  }
+
+  void _copyToClipboard(String accountNumber) async {
+    try {
+      await Clipboard.setData(ClipboardData(text: accountNumber));
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Row(
+              children: [
+                Icon(Icons.check_circle, color: Colors.white, size: 20),
+                SizedBox(width: 8),
+                Text('Account number copied to clipboard!'),
+              ],
+            ),
+            backgroundColor: AppColors.success,
+            duration: Duration(seconds: 2),
+            behavior: SnackBarBehavior.floating,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(8),
+            ),
+          ),
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Failed to copy account number'),
+            backgroundColor: AppColors.error,
+          ),
+        );
+      }
+    }
   }
 
   Widget _buildStatCard(String value, String label, IconData icon) {
@@ -475,85 +555,5 @@ class _DashboardScreenState extends State<DashboardScreen> {
     );
   }
 
-  void _showAllActivity(BuildContext context) {
-    showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      builder: (context) => Container(
-        height: MediaQuery.of(context).size.height * 0.7,
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-        ),
-        child: Column(
-          children: [
-            Container(
-              width: 40,
-              height: 4,
-              margin: EdgeInsets.symmetric(vertical: 12),
-              decoration: BoxDecoration(
-                color: Colors.grey[300],
-                borderRadius: BorderRadius.circular(2),
-              ),
-            ),
-            Padding(
-              padding: EdgeInsets.all(20),
-              child: Text(
-                'All Activity',
-                style: TextStyle(
-                  fontSize: 18,
-                  fontWeight: FontWeight.bold,
-                  color: AppColors.textPrimary,
-                ),
-              ),
-            ),
-            Expanded(
-              child: ListView(
-                padding: EdgeInsets.symmetric(horizontal: 20),
-                children: [
-                  _buildActivityItem(
-                    'Domain Renewal',
-                    '2 hours ago',
-                    '-\$12.99',
-                    Icons.domain,
-                  ),
-                  _buildActivityItem(
-                    'Hosting Payment',
-                    '1 day ago',
-                    '-\$29.99',
-                    Icons.payment,
-                  ),
-                  _buildActivityItem(
-                    'Wallet Top-up',
-                    '3 days ago',
-                    '+\$500.00',
-                    Icons.account_balance_wallet,
-                  ),
-                  _buildActivityItem(
-                    'SSL Certificate',
-                    '1 week ago',
-                    '-\$15.99',
-                    Icons.security,
-                  ),
-                  _buildActivityItem(
-                    'Bandwidth Upgrade',
-                    '2 weeks ago',
-                    '-\$25.00',
-                    Icons.trending_up,
-                  ),
-                  _buildActivityItem(
-                    'New Domain Purchase',
-                    '3 weeks ago',
-                    '-\$19.99',
-                    Icons.domain,
-                  ),
-                ],
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
+  // Removed the old _showAllActivity method as it's replaced by navigation to TransactionsScreen
 }
