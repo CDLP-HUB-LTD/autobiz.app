@@ -599,10 +599,10 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
                         Expanded(
                           child: OutlinedButton(
                             onPressed: () => Navigator.pop(context),
-                            child: Text('Reset'),
                             style: OutlinedButton.styleFrom(
                               padding: EdgeInsets.symmetric(vertical: 15),
                             ),
+                            child: Text('Reset'),
                           ),
                         ),
                         SizedBox(width: 16),
@@ -612,11 +612,11 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
                               Navigator.pop(context);
                               // Apply advanced filters
                             },
-                            child: Text('Apply'),
                             style: ElevatedButton.styleFrom(
                               backgroundColor: AppColors.primary,
                               padding: EdgeInsets.symmetric(vertical: 15),
                             ),
+                            child: Text('Apply'),
                           ),
                         ),
                       ],

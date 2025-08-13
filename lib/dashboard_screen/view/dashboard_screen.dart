@@ -1,4 +1,3 @@
-// dashboard_screen.dart - Updated with multiple accounts and navigation to transactions screen
 import 'package:autobiz_app/const/app_colors.dart';
 import 'package:autobiz_app/transaction_screen/view/transaction_screen.dart';
 import 'package:flutter/material.dart';
@@ -118,7 +117,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                       ],
                     ),
                     SizedBox(height: 10),
-                    Container(
+                    SizedBox(
                       height: 120,
                       child: PageView.builder(
                         onPageChanged: (index) {
