@@ -28,6 +28,8 @@ class LoginScreenNotifier extends AutoDisposeNotifier<LoginScreenState> {
       if (!value.status) {
         throw Exception(value.data?.serverMessage ?? 'Login failed');
       }
+      // ignore: avoid_print
+      print('response: ${value.data}');
       state = state.copyWith(
         loginScreenState: LoadState.success,
         loginScreenResponse: value.data,
@@ -37,8 +39,6 @@ class LoginScreenNotifier extends AutoDisposeNotifier<LoginScreenState> {
 
       onSuccess(value.data?.serverMessage ?? 'Login successful');
     } catch (e) {
-      print('❌ Login Error: $e');
-
       // Call error callback - UNCOMMENT THIS!
       onError(e.toString());
 

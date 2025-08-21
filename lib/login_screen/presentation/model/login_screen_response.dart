@@ -37,8 +37,8 @@ class LoginScreenResponse {
 
   factory LoginScreenResponse.fromJson(Map<String, dynamic> json) =>
       LoginScreenResponse(
-        serverMessage: json["server_message"],
-        status: json["status"],
+        serverMessage: json["server_message"]?.toString(),
+        status: json["status"] as bool?,
         data: json["data"] == null ? null : Data.fromJson(json["data"]),
         dataResult: json["data_result"] == null
             ? []
@@ -46,7 +46,7 @@ class LoginScreenResponse {
         errorData: json["error_data"] == null
             ? []
             : List<dynamic>.from(json["error_data"]!.map((x) => x)),
-        textStatus: json["text_status"],
+        textStatus: json["text_status"]?.toString(),
         error: json["error"],
       );
 
@@ -78,7 +78,7 @@ class Data {
   final String? whatsappPhoneNumber;
   final String? confirmUserId;
   final bool? missingAutoWallet;
-  final List<dynamic>? userAutoWalletAccount;
+  final List<UserAutoWalletAccount>? userAutoWalletAccount;
   final String? username;
   final String? email;
   final String? fullname;
@@ -141,7 +141,7 @@ class Data {
     String? whatsappPhoneNumber,
     String? confirmUserId,
     bool? missingAutoWallet,
-    List<dynamic>? userAutoWalletAccount,
+    List<UserAutoWalletAccount>? userAutoWalletAccount,
     String? username,
     String? email,
     String? fullname,
@@ -192,42 +192,48 @@ class Data {
   );
 
   factory Data.fromJson(Map<String, dynamic> json) => Data(
-    status: json["status"],
-    timeTag: json["time_tag"] == null ? null : DateTime.parse(json["time_tag"]),
-    userType: json["user_type"],
-    apiKey: json["api_key"],
-    displayManualBank: json["display_manual_bank"],
-    checkPhoneActivation: json["check_phone_activation"],
-    confirmPhoneNumber: json["confirm_phone_number"],
-    hasAtmGateway: json["has_atm_gateway"],
-    supportPhoneNumber: json["support_phone_number"],
-    whatsappPhoneNumber: json["whatsapp_phone_number"],
-    confirmUserId: json["confirm_user_id"],
-    missingAutoWallet: json["missing_auto_wallet"],
+    status: json["status"] as int?,
+    timeTag: json["time_tag"] == null || json["time_tag"] == ""
+        ? null
+        : DateTime.tryParse(json["time_tag"].toString()),
+    userType: json["user_type"]?.toString(),
+    apiKey: json["api_key"]?.toString(),
+    displayManualBank: json["display_manual_bank"]?.toString(),
+    checkPhoneActivation: json["check_phone_activation"]?.toString(),
+    confirmPhoneNumber: json["confirm_phone_number"]?.toString(),
+    hasAtmGateway: json["has_atm_gateway"]?.toString(),
+    supportPhoneNumber: json["support_phone_number"]?.toString(),
+    whatsappPhoneNumber: json["whatsapp_phone_number"]?.toString(),
+    confirmUserId: json["confirm_user_id"]?.toString(),
+    missingAutoWallet: json["missing_auto_wallet"] as bool?,
     userAutoWalletAccount: json["user_auto_wallet_account"] == null
         ? []
-        : List<dynamic>.from(json["user_auto_wallet_account"]!.map((x) => x)),
-    username: json["username"],
-    email: json["email"],
-    fullname: json["fullname"],
-    referralCode: json["referral_code"],
-    totalReferral: json["total_referral"],
+        : List<UserAutoWalletAccount>.from(
+            json["user_auto_wallet_account"]!.map(
+              (x) => UserAutoWalletAccount.fromJson(x),
+            ),
+          ),
+    username: json["username"]?.toString(),
+    email: json["email"]?.toString(),
+    fullname: json["fullname"]?.toString(),
+    referralCode: json["referral_code"]?.toString(),
+    totalReferral: json["total_referral"] as int?,
     userSettings: json["user_settings"] == null
         ? null
         : UserSettings.fromJson(json["user_settings"]),
-    loginNotification: json["login_notification"],
+    loginNotification: json["login_notification"]?.toString(),
     faq: json["faq"] == null
         ? []
         : List<dynamic>.from(json["faq"]!.map((x) => x)),
-    termsCondition: json["terms_condition"],
-    privacy: json["privacy"],
+    termsCondition: json["terms_condition"]?.toString(),
+    privacy: json["privacy"]?.toString(),
     kyc: json["kyc"] == null ? null : Kyc.fromJson(json["kyc"]),
     prices: json["prices"] == null ? null : Prices.fromJson(json["prices"]),
     websiteData: json["website_data"] == null
         ? null
         : WebsiteData.fromJson(json["website_data"]),
-    connectedWebsites: json["connected_websites"],
-    totalAmountSpentThisMonth: json["total_amount_spent_this_month"],
+    connectedWebsites: json["connected_websites"] as int?,
+    totalAmountSpentThisMonth: json["total_amount_spent_this_month"] as int?,
     recentActivities: json["recent_activities"] == null
         ? []
         : List<dynamic>.from(json["recent_activities"]!.map((x) => x)),
@@ -248,7 +254,7 @@ class Data {
     "missing_auto_wallet": missingAutoWallet,
     "user_auto_wallet_account": userAutoWalletAccount == null
         ? []
-        : List<dynamic>.from(userAutoWalletAccount!.map((x) => x)),
+        : List<dynamic>.from(userAutoWalletAccount!.map((x) => x.toJson())),
     "username": username,
     "email": email,
     "fullname": fullname,
@@ -296,10 +302,10 @@ class Kyc {
   );
 
   factory Kyc.fromJson(Map<String, dynamic> json) => Kyc(
-    availability: json["availability"],
-    verifier: json["verifier"],
-    isNinVerified: json["is_nin_verified"],
-    isBvnVerified: json["is_bvn_verified"],
+    availability: json["availability"]?.toString(),
+    verifier: json["verifier"]?.toString(),
+    isNinVerified: json["is_nin_verified"]?.toString(),
+    isBvnVerified: json["is_bvn_verified"]?.toString(),
   );
 
   Map<String, dynamic> toJson() => {
@@ -312,17 +318,19 @@ class Kyc {
 
 class Prices {
   final dynamic smsPrice;
-  final dynamic voicePrice;
+  final String? voicePrice;
 
   Prices({this.smsPrice, this.voicePrice});
 
-  Prices copyWith({dynamic smsPrice, dynamic voicePrice}) => Prices(
+  Prices copyWith({dynamic smsPrice, String? voicePrice}) => Prices(
     smsPrice: smsPrice ?? this.smsPrice,
     voicePrice: voicePrice ?? this.voicePrice,
   );
 
-  factory Prices.fromJson(Map<String, dynamic> json) =>
-      Prices(smsPrice: json["sms_price"], voicePrice: json["voice_price"]);
+  factory Prices.fromJson(Map<String, dynamic> json) => Prices(
+    smsPrice: json["sms_price"],
+    voicePrice: json["voice_price"]?.toString(),
+  );
 
   Map<String, dynamic> toJson() => {
     "sms_price": smsPrice,
@@ -330,11 +338,52 @@ class Prices {
   };
 }
 
+class UserAutoWalletAccount {
+  final String? bankName;
+  final String? accountNumber;
+  final String? customerName;
+  final String? paymentGateway;
+
+  UserAutoWalletAccount({
+    this.bankName,
+    this.accountNumber,
+    this.customerName,
+    this.paymentGateway,
+  });
+
+  UserAutoWalletAccount copyWith({
+    String? bankName,
+    String? accountNumber,
+    String? customerName,
+    String? paymentGateway,
+  }) => UserAutoWalletAccount(
+    bankName: bankName ?? this.bankName,
+    accountNumber: accountNumber ?? this.accountNumber,
+    customerName: customerName ?? this.customerName,
+    paymentGateway: paymentGateway ?? this.paymentGateway,
+  );
+
+  factory UserAutoWalletAccount.fromJson(Map<String, dynamic> json) =>
+      UserAutoWalletAccount(
+        bankName: json["bank_name"]?.toString(),
+        accountNumber: json["account_number"]?.toString(),
+        customerName: json["customer_name"]?.toString(),
+        paymentGateway: json["payment_gateway"]?.toString(),
+      );
+
+  Map<String, dynamic> toJson() => {
+    "bank_name": bankName,
+    "account_number": accountNumber,
+    "customer_name": customerName,
+    "payment_gateway": paymentGateway,
+  };
+}
+
 class UserSettings {
   final int? settingsId;
   final int? uId;
   final int? rId;
-  final dynamic address;
+  final String? address;
   final dynamic notifyMeChannel;
   final int? notifyMe;
   final int? sendReports;
@@ -344,7 +393,7 @@ class UserSettings {
   final String? voiceSpecialPrice;
   final dynamic commissions;
   final String? commissionsNew;
-  final dynamic previousPlanId;
+  final int? previousPlanId;
   final dynamic dataShare;
   final String? countryCode;
   final dynamic deliveryUrl;
@@ -354,10 +403,10 @@ class UserSettings {
   final String? lowBalanceTrigger;
   final int? lowBalanceSmsCounter;
   final String? kycDone;
-  final dynamic userConfig;
-  final dynamic pushNotification;
+  final String? userConfig;
+  final String? pushNotification;
   final int? airtimeLimit;
-  final dynamic serviceRouting;
+  final String? serviceRouting;
   final dynamic websiteHostingExpirationDate;
   final int? userid;
   final String? userCode;
@@ -365,11 +414,11 @@ class UserSettings {
   final String? email;
   final dynamic sex;
   final String? phone;
-  final dynamic street;
+  final String? street;
   final int? city;
   final int? state;
   final int? country;
-  final String? dob;
+  final DateTime? dob;
   final String? userType;
   final int? emailConfirm;
   final int? phoneConfirm;
@@ -380,10 +429,10 @@ class UserSettings {
   final DateTime? whenedited;
   final String? firstname;
   final String? lastname;
-  final dynamic secretQuestion1;
-  final dynamic secretAnswer1;
-  final dynamic secretQuestion2;
-  final dynamic secretAnswer2;
+  final String? secretQuestion1;
+  final String? secretAnswer1;
+  final String? secretQuestion2;
+  final String? secretAnswer2;
   final dynamic deletedMeta;
   final int? hasSetUpTransactionPin;
   final dynamic roleId;
@@ -453,7 +502,7 @@ class UserSettings {
     int? settingsId,
     int? uId,
     int? rId,
-    dynamic address,
+    String? address,
     dynamic notifyMeChannel,
     int? notifyMe,
     int? sendReports,
@@ -463,7 +512,7 @@ class UserSettings {
     String? voiceSpecialPrice,
     dynamic commissions,
     String? commissionsNew,
-    dynamic previousPlanId,
+    int? previousPlanId,
     dynamic dataShare,
     String? countryCode,
     dynamic deliveryUrl,
@@ -473,10 +522,10 @@ class UserSettings {
     String? lowBalanceTrigger,
     int? lowBalanceSmsCounter,
     String? kycDone,
-    dynamic userConfig,
-    dynamic pushNotification,
+    String? userConfig,
+    String? pushNotification,
     int? airtimeLimit,
-    dynamic serviceRouting,
+    String? serviceRouting,
     dynamic websiteHostingExpirationDate,
     int? userid,
     String? userCode,
@@ -484,11 +533,11 @@ class UserSettings {
     String? email,
     dynamic sex,
     String? phone,
-    dynamic street,
+    String? street,
     int? city,
     int? state,
     int? country,
-    String? dob,
+    DateTime? dob,
     String? userType,
     int? emailConfirm,
     int? phoneConfirm,
@@ -499,10 +548,10 @@ class UserSettings {
     DateTime? whenedited,
     String? firstname,
     String? lastname,
-    dynamic secretQuestion1,
-    dynamic secretAnswer1,
-    dynamic secretQuestion2,
-    dynamic secretAnswer2,
+    String? secretQuestion1,
+    String? secretAnswer1,
+    String? secretQuestion2,
+    String? secretAnswer2,
     dynamic deletedMeta,
     int? hasSetUpTransactionPin,
     dynamic roleId,
@@ -570,72 +619,86 @@ class UserSettings {
   );
 
   factory UserSettings.fromJson(Map<String, dynamic> json) => UserSettings(
-    settingsId: json["settings_id"],
-    uId: json["u_id"],
-    rId: json["r_id"],
-    address: json["address"],
+    settingsId: json["settings_id"] as int?,
+    uId: json["u_id"] as int?,
+    rId: json["r_id"] as int?,
+    address: json["address"]?.toString(),
     notifyMeChannel: json["notifyMe_channel"],
-    notifyMe: json["notifyMe"],
-    sendReports: json["sendReports"],
+    notifyMe: json["notifyMe"] as int?,
+    sendReports: json["sendReports"] as int?,
     signature: json["signature"],
     specialCost: json["specialCost"],
-    specialPrice: json["specialPrice"],
-    voiceSpecialPrice: json["voice_specialPrice"],
+    specialPrice: json["specialPrice"]?.toString(),
+    voiceSpecialPrice: json["voice_specialPrice"]?.toString(),
     commissions: json["commissions"],
-    commissionsNew: json["commissions_new"],
-    previousPlanId: json["previous_plan_id"],
+    commissionsNew: json["commissions_new"]?.toString(),
+    previousPlanId: json["previous_plan_id"] as int?,
     dataShare: json["data_share"],
-    countryCode: json["country_code"],
+    countryCode: json["country_code"]?.toString(),
     deliveryUrl: json["DeliveryURL"],
-    sendDelivery: json["sendDelivery"],
-    dateEdited: json["date_edited"] == null
+    sendDelivery: json["sendDelivery"] as int?,
+    dateEdited: json["date_edited"] == null || json["date_edited"] == ""
         ? null
-        : DateTime.parse(json["date_edited"]),
-    commRegime: json["comm_regime"],
-    lowBalanceTrigger: json["low_balance_trigger"],
-    lowBalanceSmsCounter: json["low_balance_sms_counter"],
-    kycDone: json["kyc_done"],
-    userConfig: json["user_config"],
-    pushNotification: json["push_notification"],
-    airtimeLimit: json["airtime_limit"],
-    serviceRouting: json["service_routing"],
+        : DateTime.tryParse(json["date_edited"].toString()),
+    commRegime: json["comm_regime"]?.toString(),
+    lowBalanceTrigger: json["low_balance_trigger"]?.toString(),
+    lowBalanceSmsCounter: json["low_balance_sms_counter"] as int?,
+    kycDone: json["kyc_done"]?.toString(),
+    userConfig: json["user_config"]?.toString(),
+    pushNotification: json["push_notification"]?.toString(),
+    airtimeLimit: json["airtime_limit"] as int?,
+    serviceRouting: json["service_routing"]?.toString(),
     websiteHostingExpirationDate: json["website_hosting_expiration_date"],
-    userid: json["userid"],
-    userCode: json["user_code"],
-    username: json["username"],
-    email: json["email"],
+    userid: json["userid"] as int?,
+    userCode: json["user_code"]?.toString(),
+    username: json["username"]?.toString(),
+    email: json["email"]?.toString(),
     sex: json["sex"],
-    phone: json["phone"],
-    street: json["street"],
-    city: json["city"],
-    state: json["state"],
-    country: json["country"],
-    dob: json["dob"],
-    userType: json["user_type"],
-    emailConfirm: json["email_confirm"],
-    phoneConfirm: json["phone_confirm"],
-    confirmed: json["confirmed"],
-    refId: json["ref_id"],
-    lastvisitdate: json["lastvisitdate"] == null
+    phone: json["phone"]?.toString(),
+    street: json["street"]?.toString(),
+    city: json["city"] as int?,
+    state: json["state"] as int?,
+    country: json["country"] as int?,
+    dob: _parseDob(json["dob"]),
+    userType: json["user_type"]?.toString(),
+    emailConfirm: json["email_confirm"] as int?,
+    phoneConfirm: json["phone_confirm"] as int?,
+    confirmed: json["confirmed"] as int?,
+    refId: json["ref_id"]?.toString(),
+    lastvisitdate: json["lastvisitdate"] == null || json["lastvisitdate"] == ""
         ? null
-        : DateTime.parse(json["lastvisitdate"]),
-    whenjoined: json["whenjoined"] == null
+        : DateTime.tryParse(json["lastvisitdate"].toString()),
+    whenjoined: json["whenjoined"] == null || json["whenjoined"] == ""
         ? null
-        : DateTime.parse(json["whenjoined"]),
-    whenedited: json["whenedited"] == null
+        : DateTime.tryParse(json["whenjoined"].toString()),
+    whenedited: json["whenedited"] == null || json["whenedited"] == ""
         ? null
-        : DateTime.parse(json["whenedited"]),
-    firstname: json["firstname"],
-    lastname: json["lastname"],
-    secretQuestion1: json["secret_question1"],
-    secretAnswer1: json["secret_answer1"],
-    secretQuestion2: json["secret_question2"],
-    secretAnswer2: json["secret_answer2"],
+        : DateTime.tryParse(json["whenedited"].toString()),
+    firstname: json["firstname"]?.toString(),
+    lastname: json["lastname"]?.toString(),
+    secretQuestion1: json["secret_question1"]?.toString(),
+    secretAnswer1: json["secret_answer1"]?.toString(),
+    secretQuestion2: json["secret_question2"]?.toString(),
+    secretAnswer2: json["secret_answer2"]?.toString(),
     deletedMeta: json["deleted_meta"],
-    hasSetUpTransactionPin: json["has_set_up_transaction_pin"],
+    hasSetUpTransactionPin: json["has_set_up_transaction_pin"] as int?,
     roleId: json["role_id"],
-    fullname: json["fullname"],
+    fullname: json["fullname"]?.toString(),
   );
+
+  // Helper method to parse problematic date formats
+  static DateTime? _parseDob(dynamic dobValue) {
+    if (dobValue == null) return null;
+
+    String dobString = dobValue.toString();
+
+    // Handle the "0000-00-00" case
+    if (dobString == "0000-00-00" || dobString.isEmpty) {
+      return null;
+    }
+
+    return DateTime.tryParse(dobString);
+  }
 
   Map<String, dynamic> toJson() => {
     "settings_id": settingsId,
@@ -676,7 +739,7 @@ class UserSettings {
     "city": city,
     "state": state,
     "country": country,
-    "dob": dob,
+    "dob": dob?.toIso8601String(),
     "user_type": userType,
     "email_confirm": emailConfirm,
     "phone_confirm": phoneConfirm,
@@ -699,16 +762,16 @@ class UserSettings {
 }
 
 class WebsiteData {
-  final dynamic siteTitle;
-  final dynamic theme;
-  final dynamic address;
-  final dynamic websiteUrl;
+  final String? siteTitle;
+  final String? theme;
+  final String? address;
+  final String? websiteUrl;
   final String? websiteEmail;
   final String? phone;
   final String? whatsappLink;
   final String? whatsappLinkGroup;
-  final dynamic websiteWhatsappPhone;
-  final dynamic whatsappPhone;
+  final String? websiteWhatsappPhone;
+  final String? whatsappPhone;
   final dynamic atmProviders;
   final FilterParameter? filterParameter;
   final List<FilterSearch>? filterSearch;
@@ -730,16 +793,16 @@ class WebsiteData {
   });
 
   WebsiteData copyWith({
-    dynamic siteTitle,
-    dynamic theme,
-    dynamic address,
-    dynamic websiteUrl,
+    String? siteTitle,
+    String? theme,
+    String? address,
+    String? websiteUrl,
     String? websiteEmail,
     String? phone,
     String? whatsappLink,
     String? whatsappLinkGroup,
-    dynamic websiteWhatsappPhone,
-    dynamic whatsappPhone,
+    String? websiteWhatsappPhone,
+    String? whatsappPhone,
     dynamic atmProviders,
     FilterParameter? filterParameter,
     List<FilterSearch>? filterSearch,
@@ -760,16 +823,16 @@ class WebsiteData {
   );
 
   factory WebsiteData.fromJson(Map<String, dynamic> json) => WebsiteData(
-    siteTitle: json["site_title"],
-    theme: json["theme"],
-    address: json["address"],
-    websiteUrl: json["website_url"],
-    websiteEmail: json["website_email"],
-    phone: json["phone"],
-    whatsappLink: json["whatsapp_link"],
-    whatsappLinkGroup: json["whatsapp_link_group"],
-    websiteWhatsappPhone: json["website_whatsapp_phone"],
-    whatsappPhone: json["whatsapp_phone"],
+    siteTitle: json["site_title"]?.toString(),
+    theme: json["theme"]?.toString(),
+    address: json["address"]?.toString(),
+    websiteUrl: json["website_url"]?.toString(),
+    websiteEmail: json["website_email"]?.toString(),
+    phone: json["phone"]?.toString(),
+    whatsappLink: json["whatsapp_link"]?.toString(),
+    whatsappLinkGroup: json["whatsapp_link_group"]?.toString(),
+    websiteWhatsappPhone: json["website_whatsapp_phone"]?.toString(),
+    whatsappPhone: json["whatsapp_phone"]?.toString(),
     atmProviders: json["atm_providers"],
     filterParameter: json["filter_parameter"] == null
         ? null
@@ -861,7 +924,7 @@ class Category {
       Category(name: name ?? this.name, slug: slug ?? this.slug);
 
   factory Category.fromJson(Map<String, dynamic> json) =>
-      Category(name: json["name"], slug: json["slug"]);
+      Category(name: json["name"]?.toString(), slug: json["slug"]?.toString());
 
   Map<String, dynamic> toJson() => {"name": name, "slug": slug};
 }
@@ -926,10 +989,10 @@ class FilterSearch {
   );
 
   factory FilterSearch.fromJson(Map<String, dynamic> json) => FilterSearch(
-    label: json["label"],
-    type: json["type"],
-    name: json["name"],
-    placeholder: json["placeholder"],
+    label: json["label"]?.toString(),
+    type: json["type"]?.toString(),
+    name: json["name"]?.toString(),
+    placeholder: json["placeholder"]?.toString(),
     options: json["options"] == null
         ? []
         : List<Option>.from(json["options"]!.map((x) => Option.fromJson(x))),
@@ -956,7 +1019,7 @@ class Option {
       Option(name: name ?? this.name, value: value ?? this.value);
 
   factory Option.fromJson(Map<String, dynamic> json) =>
-      Option(name: json["name"], value: json["value"]);
+      Option(name: json["name"]?.toString(), value: json["value"]?.toString());
 
   Map<String, dynamic> toJson() => {"name": name, "value": value};
 }

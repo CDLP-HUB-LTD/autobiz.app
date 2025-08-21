@@ -1,0 +1,35 @@
+import 'package:autobiz_app/core/config/base_response/base_response.dart';
+
+import 'package:autobiz_app/data/rest_client.dart';
+import 'package:autobiz_app/website_screen/deploy_backend/presentation/model/deploy_backened_request.dart';
+import 'package:autobiz_app/website_screen/deploy_backend/presentation/model/deploy_backened_response.dart';
+import 'package:dio/dio.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import 'package:autobiz_app/core/config/exception/app_exception.dart';
+
+class DeployBackendRepository {
+  DeployBackendRepository(this._restClient);
+  final RestClient _restClient;
+
+  Future<BaseResponse<DeployBackendResponse>> deployBackened(
+    DeployBackendRequest deployBackendRequest,
+  ) async {
+    try {
+      final response = await _restClient.deployBackendRequest(
+        deployBackendRequest,
+      );
+
+      return BaseResponse<DeployBackendResponse>(
+        status: response.status!,
+        data: response,
+      );
+    } on DioException catch (e) {
+      return AppException.handleError(e);
+    }
+  }
+}
+
+final deployBackendRepositoryProvider = Provider<DeployBackendRepository>(
+  (ref) => DeployBackendRepository(ref.read(restClientProvider)),
+);
