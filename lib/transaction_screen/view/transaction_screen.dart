@@ -1,4 +1,4 @@
-// ignore_for_file: deprecated_member_use
+// ignore_for_file: deprecated_member_use, unused_element
 
 import 'package:autobiz_app/const/app_colors.dart';
 import 'package:autobiz_app/transaction_screen/presentation/model/get_history_request.dart';
@@ -16,14 +16,13 @@ class TransactionsScreen extends ConsumerStatefulWidget {
 }
 
 class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
-  String selectedFilter = 'All';
-  String selectedTimeFilter = 'All Time';
   TextEditingController searchController = TextEditingController();
 
   // Advanced filter controllers
   TextEditingController minAmountController = TextEditingController();
   TextEditingController maxAmountController = TextEditingController();
-  Set<String> selectedCategories = <String>{};
+  TextEditingController startDateController = TextEditingController();
+  TextEditingController endDateController = TextEditingController();
 
   late FilterData filterData;
 
@@ -37,10 +36,14 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
 
   void _initializeFilterData() {
     final now = DateTime.now();
+    final startOfMonth = DateTime(now.year, now.month, 1);
+
     filterData = FilterData(
-      process: 'all', // Default process filter
-      startDate: DateTime(2020).toIso8601String(),
-      endDate: now.toIso8601String(),
+      process: "",
+      startDate:
+          "${startOfMonth.year}-${startOfMonth.month.toString().padLeft(2, '0')}-${startOfMonth.day.toString().padLeft(2, '0')} 00:00",
+      endDate:
+          "${now.year}-${now.month.toString().padLeft(2, '0')}-${now.day.toString().padLeft(2, '0')} 23:59",
       amountMin: 0,
       amountMax: 999999,
     );
@@ -53,92 +56,41 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
         .getHistory(filterData: filterData);
   }
 
-  final List<String> transactionTypes = ['All', 'Income', 'Expenses'];
-  final List<String> timeFilters = [
-    'All Time',
-    'Today',
-    'This Week',
-    'This Month',
-    'Last 30 Days',
-  ];
-
-  // Helper method to determine transaction type from amount
-  String _getTransactionType(dynamic amount) {
-    if (amount == null) return 'unknown';
-
-    String amountStr = amount.toString();
-    if (amountStr.startsWith('+') ||
-        (!amountStr.startsWith('-') &&
-            double.tryParse(amountStr) != null &&
-            double.parse(amountStr) > 0)) {
-      return 'income';
-    } else if (amountStr.startsWith('-') ||
-        (double.tryParse(amountStr) != null && double.parse(amountStr) < 0)) {
-      return 'expense';
-    }
-    return 'unknown';
-  }
-
-  // Helper method to format amount with proper sign
-  String _formatAmount(dynamic amount) {
-    if (amount == null) return '\$0.00';
-
-    String amountStr = amount.toString();
-    double? amountValue = double.tryParse(
-      amountStr.replaceAll(RegExp(r'[^\d.-]'), ''),
-    );
-
-    if (amountValue == null) return '\$0.00';
-
-    String formattedAmount = '\$${amountValue.abs().toStringAsFixed(2)}';
-    return amountValue >= 0 ? '+$formattedAmount' : '-$formattedAmount';
-  }
-
-  // Helper method to get icon for transaction
+  // Helper method to get transaction icon based on purpose and process
   IconData _getTransactionIcon(Map<String, dynamic> transaction) {
-    String? category = transaction['category']?.toString().toLowerCase();
-    String? title = transaction['title']?.toString().toLowerCase() ?? '';
+    String? purpose = transaction['purpose']?.toString().toLowerCase() ?? '';
+    String? process = transaction['process']?.toString().toLowerCase() ?? '';
 
-    if (category != null) {
-      switch (category) {
-        case 'domain':
-          return Icons.domain;
-        case 'hosting':
-          return Icons.cloud;
-        case 'security':
-        case 'ssl':
-          return Icons.security;
-        case 'email':
-          return Icons.email;
-        case 'upgrade':
-        case 'bandwidth':
-          return Icons.trending_up;
-        case 'deposit':
-        case 'wallet':
-          return Icons.account_balance_wallet;
-        case 'refund':
-          return Icons.refresh;
-        case 'payment':
-          return Icons.payment;
-        default:
-          return Icons.receipt;
-      }
+    // Check process type first
+    if (process.contains('in')) {
+      return Icons.account_balance_wallet; // Money coming in
+    } else if (process.contains('out')) {
+      return Icons.payment; // Money going out
     }
 
-    // Fallback based on title keywords
-    if (title.contains('domain')) return Icons.domain;
-    if (title.contains('hosting')) return Icons.cloud;
-    if (title.contains('ssl') || title.contains('security')) {
+    // Check purpose keywords
+    if (purpose.contains('mtn') ||
+        purpose.contains('airtel') ||
+        purpose.contains('glo') ||
+        purpose.contains('9mobile')) {
+      return Icons.phone_android; // Airtime/Data
+    } else if (purpose.contains('domain')) {
+      return Icons.domain;
+    } else if (purpose.contains('hosting')) {
+      return Icons.cloud;
+    } else if (purpose.contains('ssl') || purpose.contains('security')) {
       return Icons.security;
-    }
-    if (title.contains('email')) return Icons.email;
-    if (title.contains('wallet') || title.contains('deposit')) {
+    } else if (purpose.contains('email')) {
+      return Icons.email;
+    } else if (purpose.contains('funding') || purpose.contains('deposit')) {
       return Icons.account_balance_wallet;
+    } else if (purpose.contains('payment') || purpose.contains('transaction')) {
+      return Icons.payment;
+    } else if (purpose.contains('refund')) {
+      return Icons.refresh;
     }
-    if (title.contains('refund')) return Icons.refresh;
-    if (title.contains('payment')) return Icons.payment;
 
-    return Icons.receipt;
+    return Icons.receipt; // Default icon
   }
 
   List<Map<String, dynamic>> get filteredTransactions {
@@ -163,8 +115,8 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
               .cast<Map<String, dynamic>>()) {
         bool alreadyExists = allTransactions.any(
           (item) =>
-              item['id'] == recentItem['id'] ||
-              (item['title'] == recentItem['title'] &&
+              item['wallet_id'] == recentItem['wallet_id'] ||
+              (item['purpose'] == recentItem['purpose'] &&
                   item['date'] == recentItem['date']),
         );
         if (!alreadyExists) {
@@ -178,175 +130,55 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
     // Filter by search
     if (searchController.text.isNotEmpty) {
       filtered = filtered.where((transaction) {
-        String title = transaction['title']?.toString().toLowerCase() ?? '';
-        String category =
-            transaction['category']?.toString().toLowerCase() ?? '';
-        String description =
-            transaction['description']?.toString().toLowerCase() ?? '';
+        String purpose = transaction['purpose']?.toString().toLowerCase() ?? '';
+        String process = transaction['process']?.toString().toLowerCase() ?? '';
         String searchTerm = searchController.text.toLowerCase();
 
-        return title.contains(searchTerm) ||
-            category.contains(searchTerm) ||
-            description.contains(searchTerm);
-      }).toList();
-    }
-
-    // Filter by transaction type
-    if (selectedFilter != 'All') {
-      String filterType = selectedFilter.toLowerCase();
-      filtered = filtered.where((transaction) {
-        String transactionType = _getTransactionType(transaction['amount']);
-        if (filterType == 'income') {
-          return transactionType == 'income';
-        } else if (filterType == 'expenses') {
-          return transactionType == 'expense';
-        }
-        return true;
-      }).toList();
-    }
-
-    // Filter by time
-    if (selectedTimeFilter != 'All Time') {
-      DateTime now = DateTime.now();
-      DateTime filterDate;
-
-      switch (selectedTimeFilter) {
-        case 'Today':
-          filterDate = DateTime(now.year, now.month, now.day);
-          break;
-        case 'This Week':
-          filterDate = now.subtract(Duration(days: now.weekday - 1));
-          break;
-        case 'This Month':
-          filterDate = DateTime(now.year, now.month, 1);
-          break;
-        case 'Last 30 Days':
-          filterDate = now.subtract(Duration(days: 30));
-          break;
-        default:
-          filterDate = DateTime(1900);
-      }
-
-      filtered = filtered.where((transaction) {
-        DateTime? transactionDate = _parseTransactionDate(transaction);
-        return transactionDate != null && transactionDate.isAfter(filterDate);
-      }).toList();
-    }
-
-    // Filter by selected categories (from advanced filters)
-    if (selectedCategories.isNotEmpty) {
-      filtered = filtered.where((transaction) {
-        String category =
-            transaction['category']?.toString().toLowerCase() ?? '';
-        return selectedCategories.any(
-          (selected) => category.contains(selected.toLowerCase()),
-        );
+        return purpose.contains(searchTerm) || process.contains(searchTerm);
       }).toList();
     }
 
     return filtered;
   }
 
-  DateTime? _parseTransactionDate(Map<String, dynamic> transaction) {
-    try {
-      // Try different date field names that might be in the API response
-      dynamic dateField =
-          transaction['date'] ??
-          transaction['created_at'] ??
-          transaction['timestamp'] ??
-          transaction['transaction_date'];
-
-      if (dateField == null) return null;
-
-      if (dateField is DateTime) return dateField;
-
-      // Try to parse string dates
-      if (dateField is String) {
-        // Handle relative dates like "2 hours ago", "1 day ago"
-        if (dateField.contains('ago')) {
-          return _parseRelativeDate(dateField);
-        }
-
-        // Try to parse ISO date string
-        try {
-          return DateTime.parse(dateField);
-        } catch (e) {
-          return null;
-        }
-      }
-
-      return null;
-    } catch (e) {
-      return null;
-    }
-  }
-
-  DateTime? _parseRelativeDate(String relativeDate) {
-    DateTime now = DateTime.now();
-    relativeDate = relativeDate.toLowerCase();
-
-    if (relativeDate.contains('hour')) {
-      int hours =
-          int.tryParse(relativeDate.replaceAll(RegExp(r'[^\d]'), '')) ?? 1;
-      return now.subtract(Duration(hours: hours));
-    } else if (relativeDate.contains('day')) {
-      int days =
-          int.tryParse(relativeDate.replaceAll(RegExp(r'[^\d]'), '')) ?? 1;
-      return now.subtract(Duration(days: days));
-    } else if (relativeDate.contains('week')) {
-      int weeks =
-          int.tryParse(relativeDate.replaceAll(RegExp(r'[^\d]'), '')) ?? 1;
-      return now.subtract(Duration(days: weeks * 7));
-    } else if (relativeDate.contains('month')) {
-      int months =
-          int.tryParse(relativeDate.replaceAll(RegExp(r'[^\d]'), '')) ?? 1;
-      return now.subtract(Duration(days: months * 30));
-    }
-
-    return null;
-  }
-
   void _updateFilterData() {
+    // Parse dates from controllers or use defaults for "All Time"
+    DateTime? startDate;
+    DateTime? endDate;
+
+    if (startDateController.text.isNotEmpty) {
+      try {
+        startDate = DateTime.parse(startDateController.text);
+      } catch (e) {
+        startDate = null;
+      }
+    }
+
+    if (endDateController.text.isNotEmpty) {
+      try {
+        endDate = DateTime.parse(endDateController.text);
+      } catch (e) {
+        endDate = null;
+      }
+    }
+
+    // If no dates specified, use "All Time" range (very wide range)
     final now = DateTime.now();
-    DateTime startDate = DateTime(2020);
-    DateTime endDate = now;
+    startDate ??= DateTime(2020, 1, 1); // Start from 2020 for "All Time"
+    endDate ??= now;
 
-    // Update date range based on time filter
-    switch (selectedTimeFilter) {
-      case 'Today':
-        startDate = DateTime(now.year, now.month, now.day);
-        endDate = now;
-        break;
-      case 'This Week':
-        startDate = now.subtract(Duration(days: now.weekday - 1));
-        endDate = now;
-        break;
-      case 'This Month':
-        startDate = DateTime(now.year, now.month, 1);
-        endDate = now;
-        break;
-      case 'Last 30 Days':
-        startDate = now.subtract(Duration(days: 30));
-        endDate = now;
-        break;
-    }
-
-    // Update amount range from controllers
+    // Update amount range from controllers, use wide range for "All Amounts"
     int minAmount = int.tryParse(minAmountController.text) ?? 0;
-    int maxAmount = int.tryParse(maxAmountController.text) ?? 999999;
-
-    // Update process filter based on transaction type
-    String process = 'all';
-    if (selectedFilter == 'Income') {
-      process = 'income';
-    } else if (selectedFilter == 'Expenses') {
-      process = 'expense';
-    }
+    int maxAmount =
+        int.tryParse(maxAmountController.text) ??
+        999999999; // Very high number for "All Amounts"
 
     filterData = FilterData(
-      process: process,
-      startDate: startDate.toIso8601String(),
-      endDate: endDate.toIso8601String(),
+      process: "",
+      startDate:
+          "${startDate.year}-${startDate.month.toString().padLeft(2, '0')}-${startDate.day.toString().padLeft(2, '0')} 00:00",
+      endDate:
+          "${endDate.year}-${endDate.month.toString().padLeft(2, '0')}-${endDate.day.toString().padLeft(2, '0')} 23:59",
       amountMin: minAmount,
       amountMax: maxAmount,
     );
@@ -355,6 +187,27 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
     ref
         .read(getHistoryNotifierProvider.notifier)
         .getHistory(filterData: filterData);
+  }
+
+  Future<void> _selectDate(BuildContext context, bool isStartDate) async {
+    final DateTime? picked = await showDatePicker(
+      context: context,
+      initialDate: DateTime.now(),
+      firstDate: DateTime(2020),
+      lastDate: DateTime.now(),
+    );
+
+    if (picked != null) {
+      setState(() {
+        if (isStartDate) {
+          startDateController.text =
+              "${picked.year}-${picked.month.toString().padLeft(2, '0')}-${picked.day.toString().padLeft(2, '0')}";
+        } else {
+          endDateController.text =
+              "${picked.year}-${picked.month.toString().padLeft(2, '0')}-${picked.day.toString().padLeft(2, '0')}";
+        }
+      });
+    }
   }
 
   @override
@@ -376,7 +229,6 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
           icon: Icon(Icons.arrow_back, color: AppColors.textPrimary),
           onPressed: () => Navigator.pop(context),
         ),
-
         title: Text(
           'Transactions',
           style: TextStyle(
@@ -385,12 +237,6 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
             fontWeight: FontWeight.w600,
           ),
         ),
-        actions: [
-          // IconButton(
-          //   icon: Icon(Icons.download, color: AppColors.primary),
-          //   onPressed: () => _showExportOptions(context),
-          // ),
-        ],
       ),
       body: Column(
         children: [
@@ -426,43 +272,27 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
                 ),
                 SizedBox(height: 15),
 
-                // Filter Buttons
+                // Filter Button
                 Row(
                   children: [
                     Expanded(
-                      child: _buildFilterDropdown(
-                        'Type',
-                        selectedFilter,
-                        transactionTypes,
-                        (value) {
-                          setState(() => selectedFilter = value!);
-                          _updateFilterData();
-                        },
-                      ),
-                    ),
-                    SizedBox(width: 10),
-                    Expanded(
-                      flex: 2,
-                      child: _buildFilterDropdown(
-                        'Time',
-                        selectedTimeFilter,
-                        timeFilters,
-                        (value) {
-                          setState(() => selectedTimeFilter = value!);
-                          _updateFilterData();
-                        },
-                      ),
-                    ),
-                    SizedBox(width: 10),
-                    Container(
-                      decoration: BoxDecoration(
-                        color: AppColors.background,
-                        borderRadius: BorderRadius.circular(8),
-                        border: Border.all(color: AppColors.border),
-                      ),
-                      child: IconButton(
-                        icon: Icon(Icons.filter_list, color: AppColors.primary),
-                        onPressed: () => _showAdvancedFilters(context),
+                      child: Container(
+                        decoration: BoxDecoration(
+                          color: AppColors.background,
+                          borderRadius: BorderRadius.circular(8),
+                          border: Border.all(color: AppColors.border),
+                        ),
+                        child: TextButton.icon(
+                          icon: Icon(
+                            Icons.filter_list,
+                            color: AppColors.primary,
+                          ),
+                          label: Text(
+                            'Advanced Filters',
+                            style: TextStyle(color: AppColors.primary),
+                          ),
+                          onPressed: () => _showAdvancedFilters(context),
+                        ),
                       ),
                     ),
                   ],
@@ -547,77 +377,58 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
     );
   }
 
-  Widget _buildFilterDropdown(
-    String label,
-    String currentValue,
-    List<String> options,
-    Function(String?) onChanged,
-  ) {
-    return Container(
-      decoration: BoxDecoration(
-        border: Border.all(color: AppColors.border),
-        borderRadius: BorderRadius.circular(8),
-      ),
-      child: DropdownButtonHideUnderline(
-        child: DropdownButton<String>(
-          value: currentValue,
-          isExpanded: true,
-          padding: EdgeInsets.symmetric(horizontal: 12),
-          hint: Text(label),
-          items: options.map((String value) {
-            return DropdownMenuItem<String>(
-              value: value,
-              child: Text(
-                value,
-                style: TextStyle(fontSize: 14, color: AppColors.textPrimary),
-              ),
-            );
-          }).toList(),
-          onChanged: onChanged,
-        ),
-      ),
-    );
-  }
-
   Widget _buildTransactionItem(Map<String, dynamic> transaction) {
-    String title = transaction['title']?.toString() ?? 'Unknown Transaction';
+    // Use purpose field for complete transaction description
+    String title = transaction['purpose']?.toString() ?? 'Unknown Transaction';
     String date = transaction['date']?.toString() ?? 'Unknown Date';
-    String amount = _formatAmount(transaction['amount']);
-    IconData icon = _getTransactionIcon(transaction);
-    String category = transaction['category']?.toString() ?? 'General';
+    String? process = transaction['process']?.toString();
 
-    bool isPositive = amount.startsWith('+');
+    // Format amount and determine transaction type (matching dashboard logic)
+    String amount = '₦0.00';
+    bool isIncoming = false;
+    Color transactionColor = AppColors.textPrimary;
+
+    try {
+      if (transaction['amount'] != null) {
+        double? amountValue = double.tryParse(transaction['amount'].toString());
+        if (amountValue != null) {
+          String formattedAmount = '₦${amountValue.abs().toStringAsFixed(2)}';
+
+          // Determine if it's incoming or outgoing based on process
+          if (process != null && process.toLowerCase().contains('in')) {
+            isIncoming = true;
+            amount = '+$formattedAmount';
+            transactionColor = Colors.green; // Green for incoming
+          } else {
+            isIncoming = false;
+            amount = '-$formattedAmount';
+            transactionColor = Colors.red; // Red for outgoing
+          }
+        }
+      }
+    } catch (e) {
+      amount = '₦0.00';
+    }
+
+    IconData icon = _getTransactionIcon(transaction);
 
     return Container(
-      margin: EdgeInsets.only(bottom: 12),
-      padding: EdgeInsets.all(16),
+      padding: EdgeInsets.symmetric(vertical: 12),
       decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: AppColors.border),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withOpacity(0.05),
-            blurRadius: 4,
-            offset: Offset(0, 2),
-          ),
-        ],
+        border: Border(
+          bottom: BorderSide(color: Color(0xFFF3F4F6), width: 0.5),
+        ),
       ),
       child: Row(
         children: [
           Container(
-            width: 40,
-            height: 40,
+            width: 32,
+            height: 32,
             decoration: BoxDecoration(
-              color: (isPositive ? AppColors.success : AppColors.primary)
-                  .withOpacity(0.1),
-              borderRadius: BorderRadius.circular(10),
+              color: transactionColor.withOpacity(0.1),
+              borderRadius: BorderRadius.circular(8),
             ),
-            child: Icon(
-              icon,
-              size: 20,
-              color: isPositive ? AppColors.success : AppColors.primary,
-            ),
+            child: Icon(icon, size: 16, color: transactionColor),
           ),
           SizedBox(width: 12),
           Expanded(
@@ -627,14 +438,14 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
                 Text(
                   title,
                   style: TextStyle(
-                    fontSize: 16,
-                    fontWeight: FontWeight.w600,
+                    fontSize: 14,
+                    fontWeight: FontWeight.w500,
                     color: AppColors.textPrimary,
                   ),
-                  maxLines: 1,
+                  maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                 ),
-                SizedBox(height: 4),
+                SizedBox(height: 2),
                 Row(
                   children: [
                     Text(
@@ -644,22 +455,28 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
                         color: AppColors.textSecondary,
                       ),
                     ),
-                    SizedBox(width: 8),
-                    Container(
-                      padding: EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                      decoration: BoxDecoration(
-                        color: AppColors.background,
-                        borderRadius: BorderRadius.circular(4),
-                      ),
-                      child: Text(
-                        category,
-                        style: TextStyle(
-                          fontSize: 10,
-                          color: AppColors.textSecondary,
-                          fontWeight: FontWeight.w500,
-                        ),
-                      ),
-                    ),
+                    // if (process != null) ...[
+                    //   SizedBox(width: 8),
+                    //   Container(
+                    //     padding: EdgeInsets.symmetric(
+                    //       horizontal: 6,
+                    //       vertical: 2,
+                    //     ),
+                    //     decoration: BoxDecoration(
+                    //       color: Colors.transparent,
+                    //       borderRadius: BorderRadius.circular(4),
+                    //     ),
+                    //     child: Text(
+                    //       //   process.toUpperCase(),
+                    //       '',
+                    //       style: TextStyle(
+                    //         fontSize: 10,
+                    //         color: transactionColor,
+                    //         fontWeight: FontWeight.w500,
+                    //       ),
+                    //     ),
+                    //   ),
+                    // ],
                   ],
                 ),
               ],
@@ -671,17 +488,17 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
               Text(
                 amount,
                 style: TextStyle(
-                  fontSize: 16,
-                  fontWeight: FontWeight.bold,
-                  color: isPositive ? AppColors.success : AppColors.textPrimary,
+                  fontSize: 14,
+                  fontWeight: FontWeight.w600,
+                  color: transactionColor, // Use the determined color
                 ),
               ),
-              SizedBox(height: 4),
-              Icon(
-                Icons.arrow_forward_ios,
-                size: 12,
-                color: AppColors.textSecondary,
-              ),
+              // SizedBox(height: 2),
+              // Icon(
+              //   Icons.arrow_forward_ios,
+              //   size: 10,
+              //   color: AppColors.textSecondary,
+              // ),
             ],
           ),
         ],
@@ -704,16 +521,22 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
               color: AppColors.textPrimary,
             ),
           ),
-          // SizedBox(height: 8),
-          // Text(
-          //   'Try adjusting your filters or check back later',
-          //   style: TextStyle(fontSize: 14, color: AppColors.textSecondary),
-          // ),
+          SizedBox(height: 8),
+          Text(
+            'Try adjusting your search or filter criteria',
+            style: TextStyle(fontSize: 14, color: AppColors.textSecondary),
+            textAlign: TextAlign.center,
+          ),
           SizedBox(height: 16),
           ElevatedButton(
             onPressed: _loadTransactions,
-            style: ElevatedButton.styleFrom(backgroundColor: AppColors.primary),
-            child: Text('Refresh'),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: AppColors.primary,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(8),
+              ),
+            ),
+            child: Text('Refresh', style: TextStyle(color: Colors.white)),
           ),
         ],
       ),
@@ -722,12 +545,11 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
 
   void _clearAllFilters() {
     setState(() {
-      selectedFilter = 'All';
-      selectedTimeFilter = 'All Time';
       searchController.clear();
       minAmountController.clear();
       maxAmountController.clear();
-      selectedCategories.clear();
+      startDateController.clear();
+      endDateController.clear();
     });
     _initializeFilterData();
     // Delay the provider call
@@ -740,234 +562,286 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
       builder: (context) => StatefulBuilder(
-        builder: (context, setModalState) => Container(
-          height: MediaQuery.of(context).size.height * 0.7,
-          decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+        builder: (context, setModalState) => Padding(
+          padding: EdgeInsets.only(
+            bottom: MediaQuery.of(context).viewInsets.bottom,
           ),
-          child: Column(
-            children: [
-              Container(
-                width: 40,
-                height: 4,
-                margin: EdgeInsets.symmetric(vertical: 12),
-                decoration: BoxDecoration(
-                  color: Colors.grey[300],
-                  borderRadius: BorderRadius.circular(2),
-                ),
-              ),
-              Padding(
-                padding: EdgeInsets.all(20),
-                child: Text(
-                  'Advanced Filters',
-                  style: TextStyle(
-                    fontSize: 18,
-                    fontWeight: FontWeight.bold,
-                    color: AppColors.textPrimary,
+          child: Container(
+            height: MediaQuery.of(context).size.height * 0.5,
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+            ),
+            child: Column(
+              children: [
+                // Handle bar
+                Container(
+                  width: 40,
+                  height: 4,
+                  margin: EdgeInsets.symmetric(vertical: 12),
+                  decoration: BoxDecoration(
+                    color: Colors.grey[300],
+                    borderRadius: BorderRadius.circular(2),
                   ),
                 ),
-              ),
-              Expanded(
-                child: Padding(
-                  padding: EdgeInsets.symmetric(horizontal: 20),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'Amount Range',
-                        style: TextStyle(
-                          fontSize: 16,
-                          fontWeight: FontWeight.w600,
-                          color: AppColors.textPrimary,
-                        ),
-                      ),
-                      SizedBox(height: 15),
-                      Row(
-                        children: [
-                          Expanded(
-                            child: TextField(
-                              controller: minAmountController,
-                              decoration: InputDecoration(
-                                labelText: 'Min Amount',
-                                prefixText: 'N',
-                                border: OutlineInputBorder(
-                                  borderRadius: BorderRadius.circular(8),
-                                ),
-                              ),
-                              keyboardType: TextInputType.number,
-                            ),
+
+                // Header
+                Padding(
+                  padding: EdgeInsets.all(20),
+                  child: Text(
+                    'Filter Transactions',
+                    style: TextStyle(
+                      fontSize: 18,
+                      fontWeight: FontWeight.bold,
+                      color: AppColors.textPrimary,
+                    ),
+                  ),
+                ),
+
+                Expanded(
+                  child: SingleChildScrollView(
+                    padding: EdgeInsets.symmetric(horizontal: 20),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        // Date Range Section
+                        Text(
+                          'Date Range',
+                          style: TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.w600,
+                            color: AppColors.textPrimary,
                           ),
-                          SizedBox(width: 16),
-                          Expanded(
-                            child: TextField(
-                              controller: maxAmountController,
-                              decoration: InputDecoration(
-                                labelText: 'Max Amount',
-                                prefixText: 'N',
-                                border: OutlineInputBorder(
-                                  borderRadius: BorderRadius.circular(8),
-                                ),
-                              ),
-                              keyboardType: TextInputType.number,
-                            ),
-                          ),
-                        ],
-                      ),
-                      SizedBox(height: 20),
-                      Text(
-                        'Categories',
-                        style: TextStyle(
-                          fontSize: 16,
-                          fontWeight: FontWeight.w600,
-                          color: AppColors.textPrimary,
                         ),
-                      ),
-                      SizedBox(height: 15),
-                      Wrap(
-                        spacing: 8,
-                        runSpacing: 8,
-                        children:
-                            [
-                                  'Domain',
-                                  'Hosting',
-                                  'Security',
-                                  'Email',
-                                  'Upgrade',
-                                  'Payment',
-                                  'Refund',
-                                  'Deposit',
-                                ]
-                                .map(
-                                  (category) => FilterChip(
-                                    label: Text(category),
-                                    selected: selectedCategories.contains(
-                                      category,
-                                    ),
-                                    onSelected: (bool selected) {
-                                      setModalState(() {
-                                        if (selected) {
-                                          selectedCategories.add(category);
-                                        } else {
-                                          selectedCategories.remove(category);
-                                        }
-                                      });
-                                    },
-                                    backgroundColor: AppColors.background,
-                                    selectedColor: AppColors.primary
-                                        .withOpacity(0.2),
-                                    checkmarkColor: AppColors.primary,
+                        SizedBox(height: 12),
+
+                        Row(
+                          children: [
+                            Expanded(
+                              child: GestureDetector(
+                                onTap: () => _selectDate(context, true),
+                                child: Container(
+                                  padding: EdgeInsets.all(16),
+                                  decoration: BoxDecoration(
+                                    border: Border.all(color: AppColors.border),
+                                    borderRadius: BorderRadius.circular(8),
+                                    color: AppColors.background,
                                   ),
-                                )
-                                .toList(),
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        'From',
+                                        style: TextStyle(
+                                          fontSize: 12,
+                                          color: AppColors.textSecondary,
+                                        ),
+                                      ),
+                                      SizedBox(height: 4),
+                                      Text(
+                                        startDateController.text.isEmpty
+                                            ? 'Select start date'
+                                            : startDateController.text,
+                                        style: TextStyle(
+                                          fontSize: 14,
+                                          color:
+                                              startDateController.text.isEmpty
+                                              ? AppColors.textSecondary
+                                              : AppColors.textPrimary,
+                                          fontWeight: FontWeight.w500,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                            ),
+
+                            SizedBox(width: 12),
+
+                            Expanded(
+                              child: GestureDetector(
+                                onTap: () => _selectDate(context, false),
+                                child: Container(
+                                  padding: EdgeInsets.all(16),
+                                  decoration: BoxDecoration(
+                                    border: Border.all(color: AppColors.border),
+                                    borderRadius: BorderRadius.circular(8),
+                                    color: AppColors.background,
+                                  ),
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        'To',
+                                        style: TextStyle(
+                                          fontSize: 12,
+                                          color: AppColors.textSecondary,
+                                        ),
+                                      ),
+                                      SizedBox(height: 4),
+                                      Text(
+                                        endDateController.text.isEmpty
+                                            ? 'Select end date'
+                                            : endDateController.text,
+                                        style: TextStyle(
+                                          fontSize: 14,
+                                          color: endDateController.text.isEmpty
+                                              ? AppColors.textSecondary
+                                              : AppColors.textPrimary,
+                                          fontWeight: FontWeight.w500,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+
+                        SizedBox(height: 20),
+
+                        // Amount Range Section
+                        Text(
+                          'Amount Range',
+                          style: TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.w600,
+                            color: AppColors.textPrimary,
+                          ),
+                        ),
+                        SizedBox(height: 12),
+
+                        Row(
+                          children: [
+                            Expanded(
+                              child: TextField(
+                                controller: minAmountController,
+                                decoration: InputDecoration(
+                                  labelText: 'Minimum',
+                                  prefixText: '₦ ',
+                                  hintText: '0',
+                                  border: OutlineInputBorder(
+                                    borderRadius: BorderRadius.circular(8),
+                                  ),
+                                  filled: true,
+                                  fillColor: AppColors.background,
+                                  contentPadding: EdgeInsets.symmetric(
+                                    horizontal: 12,
+                                    vertical: 16,
+                                  ),
+                                ),
+                                keyboardType: TextInputType.number,
+                              ),
+                            ),
+                            SizedBox(width: 16),
+                            Expanded(
+                              child: TextField(
+                                controller: maxAmountController,
+                                decoration: InputDecoration(
+                                  labelText: 'Maximum',
+                                  prefixText: '₦ ',
+                                  hintText: 'No limit',
+                                  border: OutlineInputBorder(
+                                    borderRadius: BorderRadius.circular(8),
+                                  ),
+                                  filled: true,
+                                  fillColor: AppColors.background,
+                                  contentPadding: EdgeInsets.symmetric(
+                                    horizontal: 12,
+                                    vertical: 16,
+                                  ),
+                                ),
+                                keyboardType: TextInputType.number,
+                              ),
+                            ),
+                          ],
+                        ),
+                        SizedBox(height: 20),
+                      ],
+                    ),
+                  ),
+                ),
+
+                // Bottom Action Buttons
+                Container(
+                  padding: EdgeInsets.all(20),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: OutlinedButton(
+                          onPressed: () {
+                            setModalState(() {
+                              minAmountController.clear();
+                              maxAmountController.clear();
+                              startDateController.clear();
+                              endDateController.clear();
+                            });
+                          },
+                          style: OutlinedButton.styleFrom(
+                            padding: EdgeInsets.symmetric(vertical: 16),
+                            side: BorderSide(color: AppColors.border),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(8),
+                            ),
+                          ),
+                          child: Text(
+                            'Clear',
+                            style: TextStyle(
+                              color: AppColors.textPrimary,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ),
                       ),
-                      SizedBox(height: 50),
-                      Row(
-                        children: [
-                          Expanded(
-                            child: OutlinedButton(
-                              onPressed: () {
-                                minAmountController.clear();
-                                maxAmountController.clear();
-                                setModalState(() {
-                                  selectedCategories.clear();
-                                });
-                              },
-                              style: OutlinedButton.styleFrom(
-                                padding: EdgeInsets.symmetric(vertical: 15),
-                              ),
-                              child: Text('Reset'),
+                      SizedBox(width: 16),
+                      Expanded(
+                        flex: 2,
+                        child: ElevatedButton(
+                          onPressed: () {
+                            Navigator.pop(context);
+                            setState(() {});
+                            _updateFilterData();
+                          },
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: AppColors.primary,
+                            padding: EdgeInsets.symmetric(vertical: 16),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(8),
+                            ),
+                            elevation: 0,
+                          ),
+                          child: Text(
+                            'Apply',
+                            style: TextStyle(
+                              color: Colors.white,
+                              fontWeight: FontWeight.w600,
+                              fontSize: 16,
                             ),
                           ),
-                          SizedBox(width: 16),
-                          Expanded(
-                            child: ElevatedButton(
-                              onPressed: () {
-                                Navigator.pop(context);
-                                setState(() {});
-                                _updateFilterData();
-                              },
-                              style: ElevatedButton.styleFrom(
-                                backgroundColor: AppColors.primary,
-                                padding: EdgeInsets.symmetric(vertical: 15),
-                              ),
-                              child: Text('Apply'),
-                            ),
-                          ),
-                        ],
+                        ),
                       ),
                     ],
                   ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),
     );
   }
 
-  // void _showExportOptions(BuildContext context) {
-  //   showModalBottomSheet(
-  //     context: context,
-  //     backgroundColor: Colors.transparent,
-  //     builder: (context) => Container(
-  //       decoration: BoxDecoration(
-  //         color: Colors.white,
-  //         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-  //       ),
-  //       child: Column(
-  //         mainAxisSize: MainAxisSize.min,
-  //         children: [
-  //           Container(
-  //             width: 40,
-  //             height: 4,
-  //             margin: EdgeInsets.symmetric(vertical: 12),
-  //             decoration: BoxDecoration(
-  //               color: Colors.grey[300],
-  //               borderRadius: BorderRadius.circular(2),
-  //             ),
-  //           ),
-  //           Padding(
-  //             padding: EdgeInsets.all(20),
-  //             child: Text(
-  //               'Export Transactions',
-  //               style: TextStyle(
-  //                 fontSize: 18,
-  //                 fontWeight: FontWeight.bold,
-  //                 color: AppColors.textPrimary,
-  //               ),
-  //             ),
-  //           ),
-  //           ListTile(
-  //             leading: Icon(Icons.picture_as_pdf, color: Colors.red),
-  //             title: Text('Export as PDF'),
-  //             onTap: () {
-  //               Navigator.pop(context);
-  //               // Implement PDF export with current filtered data
-  //             },
-  //           ),
-
-  //           ListTile(
-  //             leading: Icon(Icons.share, color: AppColors.primary),
-  //             title: Text('Share'),
-  //             onTap: () {
-  //               Navigator.pop(context);
-  //               // Implement share functionality
-  //             },
-  //           ),
-  //           SizedBox(height: 20),
-  //         ],
-  //       ),
-  //     ),
-  //   );
-  // }
-
   @override
   void dispose() {
     searchController.dispose();
     minAmountController.dispose();
     maxAmountController.dispose();
+    startDateController.dispose();
+    endDateController.dispose();
     super.dispose();
   }
 }

@@ -1,4 +1,4 @@
-// ignore_for_file: unused_element, unnecessary_to_list_in_spreads, use_build_context_synchronously, sized_box_for_whitespace, no_leading_underscores_for_local_identifiers
+// ignore_for_file: unused_element, unnecessary_to_list_in_spreads, use_build_context_synchronously, sized_box_for_whitespace, no_leading_underscores_for_local_identifiers, deprecated_member_use
 
 import 'package:autobiz_app/const/app_colors.dart';
 import 'package:autobiz_app/hosting_screen/view/hosting_screen.dart';
@@ -86,6 +86,7 @@ class _WebsitesScreenState extends ConsumerState<WebsitesScreen> {
           style: TextStyle(
             color: AppColors.textPrimary,
             fontWeight: FontWeight.bold,
+            fontSize: MediaQuery.of(context).size.width * 0.045,
           ),
         ),
         centerTitle: true,
@@ -107,23 +108,35 @@ class _WebsitesScreenState extends ConsumerState<WebsitesScreen> {
       },
       child: SingleChildScrollView(
         physics: AlwaysScrollableScrollPhysics(),
-        padding: EdgeInsets.all(16),
+        padding: EdgeInsets.symmetric(
+          horizontal: MediaQuery.of(context).size.width * 0.04,
+          vertical: MediaQuery.of(context).size.height * 0.02,
+        ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(
-              '${websites.length} Connected Website${websites.length != 1 ? 's' : ''}',
-              style: TextStyle(
-                fontSize: 16,
-                fontWeight: FontWeight.w600,
-                color: AppColors.textPrimary,
+            Container(
+              width: double.infinity,
+              padding: EdgeInsets.symmetric(
+                horizontal: MediaQuery.of(context).size.width * 0.02,
+                vertical: MediaQuery.of(context).size.height * 0.01,
+              ),
+              child: Text(
+                '${websites.length} Connected Website${websites.length != 1 ? 's' : ''}',
+                style: TextStyle(
+                  fontSize: MediaQuery.of(context).size.width * 0.04,
+                  fontWeight: FontWeight.w600,
+                  color: AppColors.textPrimary,
+                ),
               ),
             ),
-            SizedBox(height: 15),
+            SizedBox(height: MediaQuery.of(context).size.height * 0.015),
             ...websites
                 .map(
                   (website) => Padding(
-                    padding: EdgeInsets.only(bottom: 15),
+                    padding: EdgeInsets.only(
+                      bottom: MediaQuery.of(context).size.height * 0.015,
+                    ),
                     child: _buildWebsiteCard(context, website),
                   ),
                 )
@@ -152,57 +165,94 @@ class _WebsitesScreenState extends ConsumerState<WebsitesScreen> {
 
   Widget _buildLoadingState() {
     return Center(
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          CircularProgressIndicator(
-            valueColor: AlwaysStoppedAnimation<Color>(AppColors.primary),
-          ),
-          SizedBox(height: 16),
-          Text(
-            'Loading your websites...',
-            style: TextStyle(color: AppColors.textSecondary, fontSize: 14),
-          ),
-        ],
+      child: Container(
+        padding: EdgeInsets.symmetric(
+          horizontal: MediaQuery.of(context).size.width * 0.1,
+          vertical: MediaQuery.of(context).size.height * 0.05,
+        ),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            SizedBox(
+              width: MediaQuery.of(context).size.width * 0.15,
+              height: MediaQuery.of(context).size.width * 0.15,
+              child: CircularProgressIndicator(
+                valueColor: AlwaysStoppedAnimation<Color>(AppColors.primary),
+                strokeWidth: 3,
+              ),
+            ),
+            SizedBox(height: MediaQuery.of(context).size.height * 0.02),
+            Text(
+              'Loading your websites...',
+              style: TextStyle(
+                color: AppColors.textSecondary,
+                fontSize: MediaQuery.of(context).size.width * 0.035,
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
 
   Widget _buildErrorState(String error) {
     return Center(
-      child: Padding(
-        padding: EdgeInsets.all(20),
+      child: Container(
+        constraints: BoxConstraints(
+          maxWidth: MediaQuery.of(context).size.width * 0.85,
+        ),
+        padding: EdgeInsets.symmetric(
+          horizontal: MediaQuery.of(context).size.width * 0.05,
+          vertical: MediaQuery.of(context).size.height * 0.03,
+        ),
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(Icons.error_outline, size: 64, color: AppColors.error),
-            SizedBox(height: 16),
+            Icon(
+              Icons.error_outline,
+              size: MediaQuery.of(context).size.width * 0.16,
+              color: AppColors.error,
+            ),
+            SizedBox(height: MediaQuery.of(context).size.height * 0.02),
             Text(
               'Failed to load websites',
               style: TextStyle(
-                fontSize: 18,
+                fontSize: MediaQuery.of(context).size.width * 0.045,
                 fontWeight: FontWeight.bold,
                 color: AppColors.textPrimary,
               ),
             ),
-            SizedBox(height: 8),
+            SizedBox(height: MediaQuery.of(context).size.height * 0.01),
             Text(
               error,
-              style: TextStyle(color: AppColors.textSecondary, fontSize: 14),
+              style: TextStyle(
+                color: AppColors.textSecondary,
+                fontSize: MediaQuery.of(context).size.width * 0.035,
+              ),
               textAlign: TextAlign.center,
             ),
-            SizedBox(height: 24),
-            ElevatedButton(
-              onPressed: () {
-                _loadWebsites();
-              },
-              style: ElevatedButton.styleFrom(
-                backgroundColor: AppColors.primary,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(8),
+            SizedBox(height: MediaQuery.of(context).size.height * 0.03),
+            Container(
+              width: MediaQuery.of(context).size.width * 0.5,
+              height: MediaQuery.of(context).size.height * 0.06,
+              child: ElevatedButton(
+                onPressed: () {
+                  _loadWebsites();
+                },
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: AppColors.primary,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                ),
+                child: Text(
+                  'Retry',
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontSize: MediaQuery.of(context).size.width * 0.035,
+                  ),
                 ),
               ),
-              child: Text('Retry', style: TextStyle(color: Colors.white)),
             ),
           ],
         ),
@@ -212,44 +262,63 @@ class _WebsitesScreenState extends ConsumerState<WebsitesScreen> {
 
   Widget _buildEmptyState([String? message]) {
     return Center(
-      child: Padding(
-        padding: EdgeInsets.all(20),
+      child: Container(
+        constraints: BoxConstraints(
+          maxWidth: MediaQuery.of(context).size.width * 0.85,
+        ),
+        padding: EdgeInsets.symmetric(
+          horizontal: MediaQuery.of(context).size.width * 0.05,
+          vertical: MediaQuery.of(context).size.height * 0.03,
+        ),
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             Icon(
               Icons.language_outlined,
-              size: 64,
+              size: MediaQuery.of(context).size.width * 0.16,
               color: AppColors.textSecondary,
             ),
-            SizedBox(height: 16),
+            SizedBox(height: MediaQuery.of(context).size.height * 0.02),
             Text(
               'No Connected Websites',
               style: TextStyle(
-                fontSize: 18,
+                fontSize: MediaQuery.of(context).size.width * 0.045,
                 fontWeight: FontWeight.bold,
                 color: AppColors.textPrimary,
               ),
             ),
-            SizedBox(height: 8),
+            SizedBox(height: MediaQuery.of(context).size.height * 0.01),
             Text(
               message ??
                   'You haven\'t connected any websites yet. Add your first website to get started.',
-              style: TextStyle(color: AppColors.textSecondary, fontSize: 14),
+              style: TextStyle(
+                color: AppColors.textSecondary,
+                fontSize: MediaQuery.of(context).size.width * 0.035,
+              ),
               textAlign: TextAlign.center,
             ),
-            SizedBox(height: 24),
-            ElevatedButton(
-              onPressed: () {
-                // Navigate to add website screen
-              },
-              style: ElevatedButton.styleFrom(
-                backgroundColor: AppColors.primary,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(8),
+            SizedBox(height: MediaQuery.of(context).size.height * 0.03),
+            Container(
+              width: MediaQuery.of(context).size.width * 0.5,
+              height: MediaQuery.of(context).size.height * 0.06,
+              child: ElevatedButton(
+                onPressed: () {
+                  // Navigate to add website screen
+                },
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: AppColors.primary,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                ),
+                child: Text(
+                  'Add Website',
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontSize: MediaQuery.of(context).size.width * 0.035,
+                  ),
                 ),
               ),
-              child: Text('Add Website', style: TextStyle(color: Colors.white)),
             ),
           ],
         ),
@@ -259,7 +328,11 @@ class _WebsitesScreenState extends ConsumerState<WebsitesScreen> {
 
   Widget _buildWebsiteCard(BuildContext context, GetConnectedDatum website) {
     return Container(
-      padding: EdgeInsets.all(15),
+      constraints: BoxConstraints(
+        minHeight: MediaQuery.of(context).size.height * 0.2,
+        maxWidth: MediaQuery.of(context).size.width * 0.95,
+      ),
+      padding: EdgeInsets.all(MediaQuery.of(context).size.width * 0.035),
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(12),
@@ -284,20 +357,22 @@ class _WebsitesScreenState extends ConsumerState<WebsitesScreen> {
                     Text(
                       website.domainName ?? 'N/A',
                       style: TextStyle(
-                        fontSize: 16,
+                        fontSize: MediaQuery.of(context).size.width * 0.04,
                         fontWeight: FontWeight.w600,
                         color: AppColors.textPrimary,
                       ),
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                     ),
-                    SizedBox(height: 4),
+                    SizedBox(
+                      height: MediaQuery.of(context).size.height * 0.005,
+                    ),
                     if (website.domainUrl != null &&
                         website.domainUrl!.isNotEmpty)
                       Text(
                         website.domainUrl!,
                         style: TextStyle(
-                          fontSize: 12,
+                          fontSize: MediaQuery.of(context).size.width * 0.03,
                           color: AppColors.textSecondary,
                         ),
                         maxLines: 1,
@@ -307,7 +382,10 @@ class _WebsitesScreenState extends ConsumerState<WebsitesScreen> {
                 ),
               ),
               Container(
-                padding: EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                padding: EdgeInsets.symmetric(
+                  horizontal: MediaQuery.of(context).size.width * 0.02,
+                  vertical: MediaQuery.of(context).size.height * 0.005,
+                ),
                 decoration: BoxDecoration(
                   color: website.status == 'active'
                       ? Color(0xFFD1FAE5)
@@ -317,7 +395,7 @@ class _WebsitesScreenState extends ConsumerState<WebsitesScreen> {
                 child: Text(
                   website.status?.toUpperCase() ?? 'N/A',
                   style: TextStyle(
-                    fontSize: 12,
+                    fontSize: MediaQuery.of(context).size.width * 0.03,
                     fontWeight: FontWeight.w500,
                     color: website.status == 'active'
                         ? Color(0xFF065F46)
@@ -328,21 +406,22 @@ class _WebsitesScreenState extends ConsumerState<WebsitesScreen> {
             ],
           ),
 
-          SizedBox(height: 15),
+          SizedBox(height: MediaQuery.of(context).size.height * 0.015),
 
           // Action Buttons - Responsive Grid
           LayoutBuilder(
             builder: (context, constraints) {
+              double screenWidth = MediaQuery.of(context).size.width;
               // Determine number of columns based on screen width
-              int crossAxisCount = constraints.maxWidth < 300 ? 1 : 2;
-              double childAspectRatio = constraints.maxWidth < 300 ? 4 : 3;
+              int crossAxisCount = screenWidth < 300 ? 1 : 2;
+              double childAspectRatio = screenWidth < 300 ? 4 : 3;
 
               return GridView.count(
                 crossAxisCount: crossAxisCount,
                 shrinkWrap: true,
                 physics: NeverScrollableScrollPhysics(),
-                mainAxisSpacing: 10,
-                crossAxisSpacing: 10,
+                mainAxisSpacing: MediaQuery.of(context).size.height * 0.01,
+                crossAxisSpacing: MediaQuery.of(context).size.width * 0.025,
                 childAspectRatio: childAspectRatio,
                 children: [
                   _buildActionButton(
@@ -353,7 +432,7 @@ class _WebsitesScreenState extends ConsumerState<WebsitesScreen> {
                         : () => _showConfirmDialog(
                             context,
                             'Deploy Frontend',
-                            website.domainUrl ?? website.domainName ?? 'N/A',
+                            website.domainUrl ?? 'N/A',
                             website,
                           ),
                     isLoadingFrontendDeploy,
@@ -366,7 +445,7 @@ class _WebsitesScreenState extends ConsumerState<WebsitesScreen> {
                         : () => _showConfirmDialog(
                             context,
                             'Deploy Backend',
-                            website.domainUrl ?? website.domainName ?? 'N/A',
+                            website.domainUrl ?? 'N/A',
                             website,
                           ),
                     isLoadingBackendDeploy,
@@ -400,34 +479,45 @@ class _WebsitesScreenState extends ConsumerState<WebsitesScreen> {
     VoidCallback? onPressed,
     bool isLoading,
   ) {
-    return ElevatedButton(
-      onPressed: onPressed,
-      style: ElevatedButton.styleFrom(
-        backgroundColor: onPressed == null
-            ? Colors.grey.shade200
-            : Colors.white,
-        foregroundColor: onPressed == null
-            ? Colors.grey
-            : AppColors.textPrimary,
-        side: BorderSide(
-          color: onPressed == null ? Colors.grey.shade300 : AppColors.border,
-        ),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-        elevation: 0,
+    return Container(
+      constraints: BoxConstraints(
+        minHeight: MediaQuery.of(context).size.height * 0.05,
       ),
-      child: isLoading
-          ? SizedBox(
-              width: 20,
-              height: 20,
-              child: CircularProgressIndicator(strokeWidth: 2),
-            )
-          : Text(
-              text,
-              style: TextStyle(fontSize: 12),
-              textAlign: TextAlign.center,
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-            ),
+      child: ElevatedButton(
+        onPressed: onPressed,
+        style: ElevatedButton.styleFrom(
+          backgroundColor: onPressed == null
+              ? Colors.grey.shade200
+              : Colors.white,
+          foregroundColor: onPressed == null
+              ? Colors.grey
+              : AppColors.textPrimary,
+          side: BorderSide(
+            color: onPressed == null ? Colors.grey.shade300 : AppColors.border,
+          ),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+          elevation: 0,
+          padding: EdgeInsets.symmetric(
+            horizontal: MediaQuery.of(context).size.width * 0.02,
+            vertical: MediaQuery.of(context).size.height * 0.01,
+          ),
+        ),
+        child: isLoading
+            ? SizedBox(
+                width: MediaQuery.of(context).size.width * 0.05,
+                height: MediaQuery.of(context).size.width * 0.05,
+                child: CircularProgressIndicator(strokeWidth: 2),
+              )
+            : Text(
+                text,
+                style: TextStyle(
+                  fontSize: MediaQuery.of(context).size.width * 0.03,
+                ),
+                textAlign: TextAlign.center,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+              ),
+      ),
     );
   }
 
@@ -446,63 +536,88 @@ class _WebsitesScreenState extends ConsumerState<WebsitesScreen> {
           ),
           title: Text(
             action,
-            style: TextStyle(fontWeight: FontWeight.bold),
+            style: TextStyle(
+              fontWeight: FontWeight.bold,
+              fontSize: MediaQuery.of(context).size.width * 0.045,
+            ),
             textAlign: TextAlign.center,
           ),
-          content: SingleChildScrollView(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(
-                  'Are you sure you want to ${action.toLowerCase()} for $domain?',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(color: AppColors.textSecondary),
-                ),
-                if (website.id != null) ...[
-                  SizedBox(height: 10),
+          content: Container(
+            constraints: BoxConstraints(
+              maxHeight: MediaQuery.of(context).size.height * 0.3,
+            ),
+            child: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
                   Text(
-                    'Website ID: ${website.id}',
+                    'Are you sure you want to ${action.toLowerCase()} ',
+                    textAlign: TextAlign.center,
                     style: TextStyle(
-                      fontSize: 12,
                       color: AppColors.textSecondary,
-                      fontFamily: 'monospace',
+                      fontSize: MediaQuery.of(context).size.width * 0.035,
                     ),
                   ),
+                  if (website.id != null) ...[
+                    SizedBox(height: MediaQuery.of(context).size.height * 0.01),
+                    Text(
+                      '',
+                      style: TextStyle(
+                        fontSize: MediaQuery.of(context).size.width * 0.03,
+                        color: AppColors.textSecondary,
+                        fontFamily: 'monospace',
+                      ),
+                    ),
+                  ],
                 ],
-              ],
+              ),
             ),
           ),
           actions: [
             Row(
               children: [
                 Expanded(
-                  child: TextButton(
-                    onPressed: () => Navigator.of(context).pop(),
-                    style: TextButton.styleFrom(
-                      side: BorderSide(color: AppColors.border),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(8),
+                  child: Container(
+                    height: MediaQuery.of(context).size.height * 0.05,
+                    child: TextButton(
+                      onPressed: () => Navigator.of(context).pop(),
+                      style: TextButton.styleFrom(
+                        side: BorderSide(color: AppColors.border),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                      ),
+                      child: Text(
+                        'Cancel',
+                        style: TextStyle(
+                          fontSize: MediaQuery.of(context).size.width * 0.035,
+                        ),
                       ),
                     ),
-                    child: Text('Cancel'),
                   ),
                 ),
-                SizedBox(width: 10),
+                SizedBox(width: MediaQuery.of(context).size.width * 0.025),
                 Expanded(
-                  child: ElevatedButton(
-                    onPressed: () {
-                      Navigator.of(context).pop();
-                      _performAction(context, action, domain, website);
-                    },
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: AppColors.primary,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(8),
+                  child: Container(
+                    height: MediaQuery.of(context).size.height * 0.05,
+                    child: ElevatedButton(
+                      onPressed: () {
+                        Navigator.of(context).pop();
+                        _performAction(context, action, domain, website);
+                      },
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: AppColors.primary,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(8),
+                        ),
                       ),
-                    ),
-                    child: Text(
-                      'Confirm',
-                      style: TextStyle(color: Colors.white),
+                      child: Text(
+                        'Confirm',
+                        style: TextStyle(
+                          color: Colors.white,
+                          fontSize: MediaQuery.of(context).size.width * 0.035,
+                        ),
+                      ),
                     ),
                   ),
                 ),
@@ -542,7 +657,12 @@ class _WebsitesScreenState extends ConsumerState<WebsitesScreen> {
           .deployFrontend(
             data: request,
             onSuccess: (success) {
-              _showActionSuccess(context, 'Frontend Deployment', domain);
+              _showActionSuccess(
+                context,
+                'Frontend Deployment',
+                domain,
+                success,
+              );
             },
             onError: (error) {
               _showErrorDialog(
@@ -578,7 +698,12 @@ class _WebsitesScreenState extends ConsumerState<WebsitesScreen> {
           .deployBackend(
             data: request,
             onSuccess: (success) {
-              _showActionSuccess(context, 'Backend Deployment', domain);
+              _showActionSuccess(
+                context,
+                'Backend Deployment',
+                domain,
+                success,
+              );
             },
             onError: (error) {
               _showErrorDialog(
@@ -599,7 +724,12 @@ class _WebsitesScreenState extends ConsumerState<WebsitesScreen> {
     }
   }
 
-  void _showActionSuccess(BuildContext context, String action, String domain) {
+  void _showActionSuccess(
+    BuildContext context,
+    String action,
+    String domain,
+    String $ServerMessage,
+  ) {
     showDialog(
       context: context,
       builder: (BuildContext context) {
@@ -607,52 +737,52 @@ class _WebsitesScreenState extends ConsumerState<WebsitesScreen> {
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(15),
           ),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Container(
-                width: 60,
-                height: 60,
-                decoration: BoxDecoration(
-                  color: AppColors.success,
-                  shape: BoxShape.circle,
-                ),
-                child: Icon(Icons.check, color: Colors.white, size: 30),
-              ),
-              SizedBox(height: 20),
-              Text(
-                'Action Successful!',
-                style: TextStyle(
-                  fontSize: 18,
-                  fontWeight: FontWeight.bold,
+          content: Container(
+            constraints: BoxConstraints(
+              maxHeight: MediaQuery.of(context).size.height * 0.4,
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                SizedBox(height: MediaQuery.of(context).size.height * 0.025),
+                Icon(
+                  Icons.info, // or any other icon you prefer
+                  size: MediaQuery.of(context).size.width * 0.045,
                   color: AppColors.textPrimary,
                 ),
-                textAlign: TextAlign.center,
-              ),
-              SizedBox(height: 10),
-              Text(
-                '$action has been initiated for $domain.',
-                style: TextStyle(fontSize: 14, color: AppColors.textSecondary),
-                textAlign: TextAlign.center,
-              ),
-              SizedBox(height: 20),
-              Container(
-                width: double.infinity,
-                child: ElevatedButton(
-                  onPressed: () => Navigator.of(context).pop(),
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: AppColors.primary,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(8),
+
+                SizedBox(height: MediaQuery.of(context).size.height * 0.015),
+                Text(
+                  $ServerMessage ?? 'The action was completed successfully',
+                  style: TextStyle(
+                    fontSize: MediaQuery.of(context).size.width * 0.035,
+                    color: AppColors.textSecondary,
+                  ),
+                  textAlign: TextAlign.center,
+                ),
+                SizedBox(height: MediaQuery.of(context).size.height * 0.025),
+                Container(
+                  width: double.infinity,
+                  height: MediaQuery.of(context).size.height * 0.05,
+                  child: ElevatedButton(
+                    onPressed: () => Navigator.of(context).pop(),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: AppColors.primary,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                    ),
+                    child: Text(
+                      'Continue',
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontSize: MediaQuery.of(context).size.width * 0.035,
+                      ),
                     ),
                   ),
-                  child: Text(
-                    'Continue',
-                    style: TextStyle(color: Colors.white),
-                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         );
       },
@@ -672,17 +802,27 @@ class _WebsitesScreenState extends ConsumerState<WebsitesScreen> {
             style: TextStyle(
               fontWeight: FontWeight.bold,
               color: AppColors.error,
+              fontSize: MediaQuery.of(context).size.width * 0.045,
             ),
             textAlign: TextAlign.center,
           ),
-          content: Text(
-            message,
-            textAlign: TextAlign.center,
-            style: TextStyle(color: AppColors.textSecondary),
+          content: Container(
+            constraints: BoxConstraints(
+              maxHeight: MediaQuery.of(context).size.height * 0.3,
+            ),
+            child: Text(
+              message,
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                color: AppColors.textSecondary,
+                fontSize: MediaQuery.of(context).size.width * 0.035,
+              ),
+            ),
           ),
           actions: [
             Container(
               width: double.infinity,
+              height: MediaQuery.of(context).size.height * 0.05,
               child: ElevatedButton(
                 onPressed: () => Navigator.of(context).pop(),
                 style: ElevatedButton.styleFrom(
@@ -691,7 +831,13 @@ class _WebsitesScreenState extends ConsumerState<WebsitesScreen> {
                     borderRadius: BorderRadius.circular(8),
                   ),
                 ),
-                child: Text('OK', style: TextStyle(color: Colors.white)),
+                child: Text(
+                  'OK',
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontSize: MediaQuery.of(context).size.width * 0.035,
+                  ),
+                ),
               ),
             ),
           ],
@@ -727,9 +873,10 @@ class _WebsitesScreenState extends ConsumerState<WebsitesScreen> {
         return StatefulBuilder(
           builder: (context, setState) {
             double amount = double.tryParse(_amountController.text) ?? 0;
-            final double rate = data?.data?.shareCountRate?.toDouble() ?? 1.0;
-            final int currentUnits = data?.data?.currentUnit ?? 0;
-            double units = amount > 0 ? amount / rate : 0;
+            final double? rate = data?.data?.shareCountRate?.toDouble();
+
+            final currentUnits = data?.data?.currentUnit ?? 0;
+            double units = amount > 0 ? amount / rate! : 0;
 
             return AlertDialog(
               shape: RoundedRectangleBorder(
@@ -737,19 +884,25 @@ class _WebsitesScreenState extends ConsumerState<WebsitesScreen> {
               ),
               title: Text(
                 'Buy MTN Share Count',
-                style: TextStyle(fontWeight: FontWeight.bold),
+                style: TextStyle(
+                  fontWeight: FontWeight.bold,
+                  fontSize: MediaQuery.of(context).size.width * 0.045,
+                ),
                 textAlign: TextAlign.center,
               ),
-              content: SingleChildScrollView(
-                child: ConstrainedBox(
-                  constraints: BoxConstraints(
-                    maxHeight: MediaQuery.of(context).size.height * 0.6,
-                  ),
+              content: Container(
+                constraints: BoxConstraints(
+                  maxHeight: MediaQuery.of(context).size.height * 0.6,
+                  maxWidth: MediaQuery.of(context).size.width * 0.9,
+                ),
+                child: SingleChildScrollView(
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       Container(
-                        padding: EdgeInsets.all(15),
+                        padding: EdgeInsets.all(
+                          MediaQuery.of(context).size.width * 0.035,
+                        ),
                         decoration: BoxDecoration(
                           color:
                               AppColors.cardBackground ?? Colors.grey.shade50,
@@ -757,38 +910,29 @@ class _WebsitesScreenState extends ConsumerState<WebsitesScreen> {
                         ),
                         child: Column(
                           children: [
+                            // Fixed Current Units Row
                             Row(
-                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
                               children: [
-                                Text('Current Units:'),
                                 Text(
-                                  '$currentUnits Units',
-                                  style: TextStyle(fontWeight: FontWeight.bold),
+                                  'Current Units:',
+                                  style: TextStyle(
+                                    fontSize:
+                                        MediaQuery.of(context).size.width *
+                                        0.035,
+                                  ),
                                 ),
-                              ],
-                            ),
-                            SizedBox(height: 10),
-                            Row(
-                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                              children: [
-                                Text('Rate:'),
-                                Text(
-                                  '1 Unit = ₦${rate.toStringAsFixed(2)}',
-                                  style: TextStyle(fontWeight: FontWeight.bold),
+                                SizedBox(
+                                  width:
+                                      MediaQuery.of(context).size.width * 0.02,
                                 ),
-                              ],
-                            ),
-                            SizedBox(height: 10),
-                            Row(
-                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                              children: [
-                                Text('Domain:'),
-                                Flexible(
+                                Expanded(
                                   child: Text(
-                                    domain,
+                                    '$currentUnits Units',
                                     style: TextStyle(
                                       fontWeight: FontWeight.bold,
-                                      color: AppColors.primary,
+                                      fontSize:
+                                          MediaQuery.of(context).size.width *
+                                          0.035,
                                     ),
                                     textAlign: TextAlign.right,
                                     overflow: TextOverflow.ellipsis,
@@ -796,32 +940,148 @@ class _WebsitesScreenState extends ConsumerState<WebsitesScreen> {
                                 ),
                               ],
                             ),
-                            Divider(height: 30),
-                            TextField(
-                              controller: _amountController,
-                              keyboardType: TextInputType.number,
-                              decoration: InputDecoration(
-                                labelText: 'Amount to Pay (₦)',
-                                border: OutlineInputBorder(
-                                  borderRadius: BorderRadius.circular(10),
-                                ),
-                                contentPadding: EdgeInsets.symmetric(
-                                  horizontal: 12,
-                                  vertical: 8,
-                                ),
-                              ),
-                              onChanged: (value) => setState(() {}),
+                            SizedBox(
+                              height:
+                                  MediaQuery.of(context).size.height * 0.015,
                             ),
-                            SizedBox(height: 15),
+
+                            // Fixed Rate Row
                             Row(
-                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
                               children: [
-                                Text('You will receive:'),
                                 Text(
-                                  '${units.toStringAsFixed(2)} Units',
+                                  '1 Unit = ',
                                   style: TextStyle(
-                                    fontWeight: FontWeight.bold,
-                                    color: AppColors.success,
+                                    fontSize:
+                                        MediaQuery.of(context).size.width *
+                                        0.035,
+                                  ),
+                                ),
+                                Expanded(
+                                  child: Text(
+                                    '₦${rate?.toStringAsFixed(2) ?? '0.00'}',
+                                    style: TextStyle(
+                                      fontWeight: FontWeight.bold,
+                                      color: AppColors.textSecondary,
+                                      fontSize:
+                                          MediaQuery.of(context).size.width *
+                                          0.035,
+                                    ),
+                                    textAlign: TextAlign.right,
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                ),
+                              ],
+                            ),
+
+                            SizedBox(
+                              height:
+                                  MediaQuery.of(context).size.height * 0.015,
+                            ),
+
+                            // Fixed Domain Row
+                            Row(
+                              children: [
+                                Text(
+                                  'Domain:',
+                                  style: TextStyle(
+                                    fontSize:
+                                        MediaQuery.of(context).size.width *
+                                        0.035,
+                                  ),
+                                ),
+                                SizedBox(
+                                  width:
+                                      MediaQuery.of(context).size.width * 0.02,
+                                ),
+                                Expanded(
+                                  child: Text(
+                                    domain,
+                                    style: TextStyle(
+                                      fontWeight: FontWeight.bold,
+                                      color: AppColors.primary,
+                                      fontSize:
+                                          MediaQuery.of(context).size.width *
+                                          0.035,
+                                    ),
+                                    textAlign: TextAlign.right,
+                                    overflow: TextOverflow.ellipsis,
+                                    maxLines: 2,
+                                  ),
+                                ),
+                              ],
+                            ),
+
+                            Divider(
+                              height: MediaQuery.of(context).size.height * 0.04,
+                            ),
+
+                            // Amount Input Field
+                            Container(
+                              constraints: BoxConstraints(
+                                minHeight:
+                                    MediaQuery.of(context).size.height * 0.06,
+                              ),
+                              child: TextField(
+                                controller: _amountController,
+                                keyboardType: TextInputType.number,
+                                decoration: InputDecoration(
+                                  labelText: 'Amount to Pay (₦)',
+                                  labelStyle: TextStyle(
+                                    fontSize:
+                                        MediaQuery.of(context).size.width *
+                                        0.035,
+                                  ),
+                                  border: OutlineInputBorder(
+                                    borderRadius: BorderRadius.circular(10),
+                                  ),
+                                  contentPadding: EdgeInsets.symmetric(
+                                    horizontal:
+                                        MediaQuery.of(context).size.width *
+                                        0.03,
+                                    vertical:
+                                        MediaQuery.of(context).size.height *
+                                        0.01,
+                                  ),
+                                ),
+                                style: TextStyle(
+                                  fontSize:
+                                      MediaQuery.of(context).size.width * 0.04,
+                                ),
+                                onChanged: (value) => setState(() {}),
+                              ),
+                            ),
+
+                            SizedBox(
+                              height: MediaQuery.of(context).size.height * 0.02,
+                            ),
+
+                            // Fixed Units to Receive Row
+                            Row(
+                              children: [
+                                Text(
+                                  'You will receive:',
+                                  style: TextStyle(
+                                    fontSize:
+                                        MediaQuery.of(context).size.width *
+                                        0.035,
+                                  ),
+                                ),
+                                SizedBox(
+                                  width:
+                                      MediaQuery.of(context).size.width * 0.02,
+                                ),
+                                Expanded(
+                                  child: Text(
+                                    '${units.toStringAsFixed(2)} Units',
+                                    style: TextStyle(
+                                      fontWeight: FontWeight.bold,
+                                      color: AppColors.success,
+                                      fontSize:
+                                          MediaQuery.of(context).size.width *
+                                          0.035,
+                                    ),
+                                    textAlign: TextAlign.right,
+                                    overflow: TextOverflow.ellipsis,
                                   ),
                                 ),
                               ],
@@ -837,35 +1097,51 @@ class _WebsitesScreenState extends ConsumerState<WebsitesScreen> {
                 Row(
                   children: [
                     Expanded(
-                      child: TextButton(
-                        onPressed: () => Navigator.of(context).pop(),
-                        style: TextButton.styleFrom(
-                          side: BorderSide(color: AppColors.border),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(8),
+                      child: Container(
+                        height: MediaQuery.of(context).size.height * 0.05,
+                        child: TextButton(
+                          onPressed: () => Navigator.of(context).pop(),
+                          style: TextButton.styleFrom(
+                            side: BorderSide(color: AppColors.border),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(8),
+                            ),
+                          ),
+                          child: Text(
+                            'Cancel',
+                            style: TextStyle(
+                              fontSize:
+                                  MediaQuery.of(context).size.width * 0.035,
+                            ),
                           ),
                         ),
-                        child: Text('Cancel'),
                       ),
                     ),
-                    SizedBox(width: 10),
+                    SizedBox(width: MediaQuery.of(context).size.width * 0.025),
                     Expanded(
-                      child: ElevatedButton(
-                        onPressed: amount > 0
-                            ? () {
-                                Navigator.of(context).pop();
-                                _handleBuyMTNShares(domain, amount.toInt());
-                              }
-                            : null,
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: AppColors.primary,
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(8),
+                      child: Container(
+                        height: MediaQuery.of(context).size.height * 0.05,
+                        child: ElevatedButton(
+                          onPressed: amount > 0
+                              ? () {
+                                  Navigator.of(context).pop();
+                                  _handleBuyMTNShares(domain, amount.toInt());
+                                }
+                              : null,
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: AppColors.primary,
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(8),
+                            ),
                           ),
-                        ),
-                        child: Text(
-                          'Purchase',
-                          style: TextStyle(color: Colors.white),
+                          child: Text(
+                            'Purchase',
+                            style: TextStyle(
+                              color: Colors.white,
+                              fontSize:
+                                  MediaQuery.of(context).size.width * 0.035,
+                            ),
+                          ),
                         ),
                       ),
                     ),
@@ -933,52 +1209,68 @@ class _WebsitesScreenState extends ConsumerState<WebsitesScreen> {
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(15),
           ),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Container(
-                width: 60,
-                height: 60,
-                decoration: BoxDecoration(
-                  color: AppColors.success,
-                  shape: BoxShape.circle,
+          content: Container(
+            constraints: BoxConstraints(
+              maxHeight: MediaQuery.of(context).size.height * 0.4,
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Container(
+                  width: MediaQuery.of(context).size.width * 0.15,
+                  height: MediaQuery.of(context).size.width * 0.15,
+                  decoration: BoxDecoration(
+                    color: AppColors.success,
+                    shape: BoxShape.circle,
+                  ),
+                  child: Icon(
+                    Icons.check,
+                    color: Colors.white,
+                    size: MediaQuery.of(context).size.width * 0.075,
+                  ),
                 ),
-                child: Icon(Icons.check, color: Colors.white, size: 30),
-              ),
-              SizedBox(height: 20),
-              Text(
-                'Purchase Successful!',
-                style: TextStyle(
-                  fontSize: 18,
-                  fontWeight: FontWeight.bold,
-                  color: AppColors.textPrimary,
+                SizedBox(height: MediaQuery.of(context).size.height * 0.025),
+                Text(
+                  'Purchase Successful!',
+                  style: TextStyle(
+                    fontSize: MediaQuery.of(context).size.width * 0.045,
+                    fontWeight: FontWeight.bold,
+                    color: AppColors.textPrimary,
+                  ),
+                  textAlign: TextAlign.center,
                 ),
-                textAlign: TextAlign.center,
-              ),
-              SizedBox(height: 10),
-              Text(
-                'Successfully purchased ${units.toStringAsFixed(2)} MTN share units for ₦${amount.toStringAsFixed(2)}.',
-                style: TextStyle(fontSize: 14, color: AppColors.textSecondary),
-                textAlign: TextAlign.center,
-              ),
-              SizedBox(height: 20),
-              Container(
-                width: double.infinity,
-                child: ElevatedButton(
-                  onPressed: () => Navigator.of(context).pop(),
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: AppColors.primary,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(8),
+                SizedBox(height: MediaQuery.of(context).size.height * 0.015),
+                Text(
+                  'Successfully purchased ${units.toStringAsFixed(2)} MTN share units for ₦${amount.toStringAsFixed(2)}.',
+                  style: TextStyle(
+                    fontSize: MediaQuery.of(context).size.width * 0.035,
+                    color: AppColors.textSecondary,
+                  ),
+                  textAlign: TextAlign.center,
+                ),
+                SizedBox(height: MediaQuery.of(context).size.height * 0.025),
+                Container(
+                  width: double.infinity,
+                  height: MediaQuery.of(context).size.height * 0.05,
+                  child: ElevatedButton(
+                    onPressed: () => Navigator.of(context).pop(),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: AppColors.primary,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                    ),
+                    child: Text(
+                      'Continue',
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontSize: MediaQuery.of(context).size.width * 0.035,
+                      ),
                     ),
                   ),
-                  child: Text(
-                    'Continue',
-                    style: TextStyle(color: Colors.white),
-                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         );
       },

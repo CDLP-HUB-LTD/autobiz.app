@@ -44,10 +44,10 @@ class GetCurrentUnitResponse {
             : GetCurrentData.fromJson(json["data"]),
         dataResult: json["data_result"] == null
             ? []
-            : List<dynamic>.from(json["data_result"]!.map((x) => x)),
+            : List<dynamic>.from(json["data_result"].map((x) => x)),
         errorData: json["error_data"] == null
             ? []
-            : List<dynamic>.from(json["error_data"]!.map((x) => x)),
+            : List<dynamic>.from(json["error_data"].map((x) => x)),
         textStatus: json["text_status"],
         error: json["error"],
       );
@@ -68,15 +68,15 @@ class GetCurrentUnitResponse {
 }
 
 class GetCurrentData {
-  final int? currentUnit;
-  final int? shareCountRate;
+  final double? currentUnit;
+  final double? shareCountRate;
   final String? trueResponse;
 
   GetCurrentData({this.currentUnit, this.shareCountRate, this.trueResponse});
 
   GetCurrentData copyWith({
-    int? currentUnit,
-    int? shareCountRate,
+    double? currentUnit,
+    double? shareCountRate,
     String? trueResponse,
   }) => GetCurrentData(
     currentUnit: currentUnit ?? this.currentUnit,
@@ -85,8 +85,8 @@ class GetCurrentData {
   );
 
   factory GetCurrentData.fromJson(Map<String, dynamic> json) => GetCurrentData(
-    currentUnit: json["current_unit"],
-    shareCountRate: json["share_count_rate"],
+    currentUnit: (json["current_unit"] as num?)?.toDouble(),
+    shareCountRate: (json["share_count_rate"] as num?)?.toDouble(),
     trueResponse: json["true_response"],
   );
 

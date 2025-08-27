@@ -1,6 +1,9 @@
+// ignore_for_file: deprecated_member_use
+
 import 'package:autobiz_app/const/app_colors.dart';
 import 'package:autobiz_app/login_screen/presentation/model/login_screen_request.dart';
 import 'package:autobiz_app/login_screen/presentation/notifier/login_screen_notifier.dart';
+import 'package:autobiz_app/services/notification_service.dart';
 import 'package:autobiz_app/utils/enums.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -16,16 +19,12 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   final _usernameController = TextEditingController();
   final _passwordController = TextEditingController();
   final _formKey = GlobalKey<FormState>();
+  bool _obscurePassword = true;
 
-  String? _validateEmail(String? value) {
+  String? _validateUsername(String? value) {
     if (value == null || value.trim().isEmpty) {
       return 'Please enter your username';
     }
-    // If you want to validate as email, uncomment below:
-    // final emailRegex = RegExp(r'^[^@]+@[^@]+\.[^@]+');
-    // if (!emailRegex.hasMatch(value.trim())) {
-    //   return 'Please enter a valid email address';
-    // }
     return null;
   }
 
@@ -33,7 +32,6 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     if (value == null || value.isEmpty) {
       return 'Please enter your password';
     }
-    // Add more password validation logic here if needed
     return null;
   }
 
@@ -45,15 +43,17 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   }
 
   void _handleLogin() async {
-    if (!_formKey.currentState!.validate()) {
-      return;
-    }
+    if (!_formKey.currentState!.validate()) return;
+
+    String? deviceId = await NotificationService()
+        .getToken(); // Still the FCM token
 
     final request = LoginScreenRequest(
-      process: "au_mobile_auth", // or whatever value is expected
-      cmd: "autobiz_login", // or whatever value is expected
+      process: "au_mobile_auth",
+      cmd: "autobiz_login",
       username: _usernameController.text.trim(),
       password: _passwordController.text,
+      deviceId: deviceId,
     );
 
     try {
@@ -66,7 +66,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                   SnackBar(
                     content: Text(
                       message,
-                      style: TextStyle(color: Colors.white),
+                      style: const TextStyle(color: Colors.white),
                     ),
                     backgroundColor: Colors.green,
                   ),
@@ -77,9 +77,14 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
             data: request,
             onError: (error) {
               if (mounted) {
+                String errorMessage = _getErrorMessage(error);
+
                 ScaffoldMessenger.of(context).showSnackBar(
                   SnackBar(
-                    content: Text(error, style: TextStyle(color: Colors.white)),
+                    content: Text(
+                      errorMessage,
+                      style: const TextStyle(color: Colors.white),
+                    ),
                     backgroundColor: Colors.red,
                   ),
                 );
@@ -91,8 +96,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(
-              'An error occurred. Please try again.',
-              style: TextStyle(color: Colors.white),
+              _getErrorMessage(error.toString()),
+              style: const TextStyle(color: Colors.white),
             ),
             backgroundColor: Colors.red,
           ),
@@ -101,207 +106,316 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     }
   }
 
+  String _getErrorMessage(String error) {
+    if (error.toLowerCase().contains('login attempt failed') ||
+        error.toLowerCase().contains('username and password') ||
+        error.toLowerCase().contains('incorrect')) {
+      return 'Incorrect username or password. Please try again.';
+    } else if (error.toLowerCase().contains('network') ||
+        error.toLowerCase().contains('connection')) {
+      return 'Network error. Please check your internet connection.';
+    } else if (error.toLowerCase().contains('server')) {
+      return 'Server error. Please try again later.';
+    } else {
+      return error.isNotEmpty ? error : 'An unexpected error occurred.';
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final loginState = ref.watch(loginScreenNotifierProvider);
     final isLoading = loginState.loginScreenState == LoadState.loading;
 
+    // Get screen dimensions for responsive design
+    final screenSize = MediaQuery.of(context).size;
+    final screenWidth = screenSize.width;
+    final screenHeight = screenSize.height;
+
+    final isSmallScreen = screenWidth < 360;
+    final isMediumScreen = screenWidth >= 360 && screenWidth < 768;
+    final isLargeScreen = screenWidth >= 768;
+
+    final horizontalPadding = isSmallScreen
+        ? 16.0
+        : isMediumScreen
+        ? 20.0
+        : 32.0;
+    final logoScale = isSmallScreen
+        ? 4.0
+        : isMediumScreen
+        ? 3.0
+        : 2.5;
+    final spacing = isSmallScreen ? 16.0 : 20.0;
+    final buttonHeight = isSmallScreen ? 45.0 : 50.0;
+    final fontSize = isSmallScreen ? 14.0 : 16.0;
+
     return Scaffold(
       backgroundColor: AppColors.background,
       body: SafeArea(
-        child: Padding(
-          padding: EdgeInsets.all(20),
-          child: Form(
-            key: _formKey,
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                // Logo Section
-                Center(
-                  child: Image.asset('assets/images/autobiz.png', scale: 3),
-                ),
-
-                SizedBox(height: 40),
-
-                // Email Input
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+        child: SingleChildScrollView(
+          child: ConstrainedBox(
+            constraints: BoxConstraints(
+              minHeight: screenHeight - MediaQuery.of(context).padding.top,
+            ),
+            child: Padding(
+              padding: EdgeInsets.symmetric(
+                horizontal: horizontalPadding,
+                vertical: spacing,
+              ),
+              child: Form(
+                key: _formKey,
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    Text(
-                      'Username',
-                      style: TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.w500,
-                        color: AppColors.textPrimary,
-                      ),
-                    ),
-                    SizedBox(height: 8),
-                    TextFormField(
-                      controller: _usernameController,
-                      keyboardType: TextInputType.emailAddress,
-                      validator: _validateEmail,
-                      enabled: !isLoading,
-                      decoration: InputDecoration(
-                        hintText: 'Enter your email',
-                        errorStyle: TextStyle(color: Colors.red),
-                        border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(10),
-                          borderSide: BorderSide(
-                            color: AppColors.border,
-                            width: 2,
-                          ),
+                    // Logo Section
+                    Center(
+                      child: Container(
+                        constraints: BoxConstraints(
+                          maxWidth: isLargeScreen ? 200 : screenWidth * 0.6,
                         ),
-                        focusedBorder: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(10),
-                          borderSide: BorderSide(
-                            color: AppColors.primary,
-                            width: 2,
-                          ),
-                        ),
-                        errorBorder: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(10),
-                          borderSide: BorderSide(color: Colors.red, width: 2),
-                        ),
-                        focusedErrorBorder: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(10),
-                          borderSide: BorderSide(color: Colors.red, width: 2),
-                        ),
-                        contentPadding: EdgeInsets.symmetric(
-                          horizontal: 16,
-                          vertical: 12,
+                        child: Image.asset(
+                          'assets/images/autobiz.png',
+                          scale: logoScale,
                         ),
                       ),
                     ),
-                  ],
-                ),
-                SizedBox(height: 20),
+                    SizedBox(height: spacing * 2),
 
-                // Password Input
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'Password',
-                      style: TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.w500,
-                        color: AppColors.textPrimary,
+                    // Form container
+                    Container(
+                      constraints: BoxConstraints(
+                        maxWidth: isLargeScreen ? 400 : double.infinity,
                       ),
-                    ),
-                    SizedBox(height: 8),
-                    TextFormField(
-                      controller: _passwordController,
-                      obscureText: true,
-                      validator: _validatePassword,
-                      enabled: !isLoading,
-                      decoration: InputDecoration(
-                        hintText: 'Enter your password',
-                        errorStyle: TextStyle(color: Colors.red),
-                        border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(10),
-                          borderSide: BorderSide(
-                            color: AppColors.border,
-                            width: 2,
-                          ),
-                        ),
-                        focusedBorder: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(10),
-                          borderSide: BorderSide(
-                            color: AppColors.primary,
-                            width: 2,
-                          ),
-                        ),
-                        errorBorder: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(10),
-                          borderSide: BorderSide(color: Colors.red, width: 2),
-                        ),
-                        focusedErrorBorder: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(10),
-                          borderSide: BorderSide(color: Colors.red, width: 2),
-                        ),
-                        contentPadding: EdgeInsets.symmetric(
-                          horizontal: 16,
-                          vertical: 12,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-                SizedBox(height: 30),
-
-                // Sign In Button
-                Container(
-                  width: double.infinity,
-                  height: 50,
-                  decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      colors: [AppColors.primary, AppColors.secondary],
-                      begin: Alignment.topLeft,
-                      end: Alignment.bottomRight,
-                    ),
-                    borderRadius: BorderRadius.circular(10),
-                  ),
-                  child: ElevatedButton(
-                    onPressed: isLoading ? null : _handleLogin,
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: Colors.transparent,
-                      shadowColor: Colors.transparent,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(10),
-                      ),
-                    ),
-                    child: isLoading
-                        ? SizedBox(
-                            width: 20,
-                            height: 20,
-                            child: CircularProgressIndicator(
-                              valueColor: AlwaysStoppedAnimation<Color>(
-                                Colors.white,
-                              ),
-                              strokeWidth: 2,
-                            ),
-                          )
-                        : Text(
-                            'Sign In',
-                            style: TextStyle(
-                              fontSize: 16,
-                              fontWeight: FontWeight.w600,
-                              color: Colors.white,
-                            ),
-                          ),
-                  ),
-                ),
-
-                // Error message display
-                if (loginState.loginScreenState == LoadState.error)
-                  Padding(
-                    padding: EdgeInsets.only(top: 16),
-                    child: Container(
-                      padding: EdgeInsets.all(12),
-                      decoration: BoxDecoration(
-                        color: Colors.red,
-                        borderRadius: BorderRadius.circular(8),
-                        border: Border.all(color: Colors.red),
-                      ),
-                      child: Row(
+                      child: Column(
                         children: [
-                          Icon(
-                            Icons.error_outline,
-                            color: Colors.red,
-                            size: 20,
+                          // Username Input
+                          Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                'Username',
+                                style: TextStyle(
+                                  fontSize: fontSize,
+                                  fontWeight: FontWeight.w500,
+                                  color: AppColors.textPrimary,
+                                ),
+                              ),
+                              const SizedBox(height: 8),
+                              TextFormField(
+                                controller: _usernameController,
+                                keyboardType: TextInputType.text,
+                                validator: _validateUsername,
+                                enabled: !isLoading,
+                                decoration: InputDecoration(
+                                  hintText: 'Enter your username',
+                                  hintStyle: TextStyle(fontSize: fontSize),
+                                  errorStyle: const TextStyle(
+                                    color: Colors.red,
+                                  ),
+                                  border: OutlineInputBorder(
+                                    borderRadius: BorderRadius.circular(10),
+                                    borderSide: BorderSide(
+                                      color: AppColors.border,
+                                      width: 2,
+                                    ),
+                                  ),
+                                  focusedBorder: OutlineInputBorder(
+                                    borderRadius: BorderRadius.circular(10),
+                                    borderSide: BorderSide(
+                                      color: AppColors.primary,
+                                      width: 2,
+                                    ),
+                                  ),
+                                  errorBorder: OutlineInputBorder(
+                                    borderRadius: BorderRadius.circular(10),
+                                    borderSide: const BorderSide(
+                                      color: Colors.red,
+                                      width: 2,
+                                    ),
+                                  ),
+                                  focusedErrorBorder: OutlineInputBorder(
+                                    borderRadius: BorderRadius.circular(10),
+                                    borderSide: const BorderSide(
+                                      color: Colors.red,
+                                      width: 2,
+                                    ),
+                                  ),
+                                  contentPadding: EdgeInsets.symmetric(
+                                    horizontal: 16,
+                                    vertical: isSmallScreen ? 10 : 12,
+                                  ),
+                                ),
+                              ),
+                            ],
                           ),
-                          SizedBox(width: 8),
-                          Expanded(
-                            child: Text(
-                              loginState.errorMessage ?? 'An error occurred',
-                              style: TextStyle(color: Colors.red, fontSize: 14),
+                          SizedBox(height: spacing),
+
+                          // Password Input
+                          Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                'Password',
+                                style: TextStyle(
+                                  fontSize: fontSize,
+                                  fontWeight: FontWeight.w500,
+                                  color: AppColors.textPrimary,
+                                ),
+                              ),
+                              const SizedBox(height: 8),
+                              TextFormField(
+                                controller: _passwordController,
+                                obscureText: _obscurePassword,
+                                validator: _validatePassword,
+                                enabled: !isLoading,
+                                decoration: InputDecoration(
+                                  hintText: 'Enter your password',
+                                  hintStyle: TextStyle(fontSize: fontSize),
+                                  suffixIcon: IconButton(
+                                    icon: Icon(
+                                      _obscurePassword
+                                          ? Icons.visibility_off
+                                          : Icons.visibility,
+                                      color: AppColors.primary,
+                                    ),
+                                    onPressed: () {
+                                      setState(() {
+                                        _obscurePassword = !_obscurePassword;
+                                      });
+                                    },
+                                  ),
+                                  errorStyle: const TextStyle(
+                                    color: Colors.red,
+                                  ),
+                                  border: OutlineInputBorder(
+                                    borderRadius: BorderRadius.circular(10),
+                                    borderSide: BorderSide(
+                                      color: AppColors.border,
+                                      width: 2,
+                                    ),
+                                  ),
+                                  focusedBorder: OutlineInputBorder(
+                                    borderRadius: BorderRadius.circular(10),
+                                    borderSide: BorderSide(
+                                      color: AppColors.primary,
+                                      width: 2,
+                                    ),
+                                  ),
+                                  errorBorder: OutlineInputBorder(
+                                    borderRadius: BorderRadius.circular(10),
+                                    borderSide: const BorderSide(
+                                      color: Colors.red,
+                                      width: 2,
+                                    ),
+                                  ),
+                                  focusedErrorBorder: OutlineInputBorder(
+                                    borderRadius: BorderRadius.circular(10),
+                                    borderSide: const BorderSide(
+                                      color: Colors.red,
+                                      width: 2,
+                                    ),
+                                  ),
+                                  contentPadding: EdgeInsets.symmetric(
+                                    horizontal: 16,
+                                    vertical: isSmallScreen ? 10 : 12,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                          SizedBox(height: spacing * 1.5),
+
+                          // Sign In Button
+                          Container(
+                            width: double.infinity,
+                            height: buttonHeight,
+                            decoration: BoxDecoration(
+                              gradient: LinearGradient(
+                                colors: [
+                                  AppColors.primary,
+                                  AppColors.secondary,
+                                ],
+                                begin: Alignment.topLeft,
+                                end: Alignment.bottomRight,
+                              ),
+                              borderRadius: BorderRadius.circular(10),
+                            ),
+                            child: ElevatedButton(
+                              onPressed: isLoading ? null : _handleLogin,
+                              style: ElevatedButton.styleFrom(
+                                backgroundColor: Colors.transparent,
+                                shadowColor: Colors.transparent,
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(10),
+                                ),
+                              ),
+                              child: isLoading
+                                  ? const SizedBox(
+                                      width: 20,
+                                      height: 20,
+                                      child: CircularProgressIndicator(
+                                        valueColor:
+                                            AlwaysStoppedAnimation<Color>(
+                                              Colors.white,
+                                            ),
+                                        strokeWidth: 2,
+                                      ),
+                                    )
+                                  : Text(
+                                      'Sign In',
+                                      style: TextStyle(
+                                        fontSize: fontSize,
+                                        fontWeight: FontWeight.w600,
+                                        color: Colors.white,
+                                      ),
+                                    ),
                             ),
                           ),
+
+                          // Error message display
+                          if (loginState.loginScreenState == LoadState.error)
+                            Padding(
+                              padding: const EdgeInsets.only(top: 16),
+                              child: Container(
+                                width: double.infinity,
+                                padding: const EdgeInsets.all(12),
+                                decoration: BoxDecoration(
+                                  color: Colors.red.withOpacity(0.1),
+                                  borderRadius: BorderRadius.circular(8),
+                                  border: Border.all(
+                                    color: Colors.red.withOpacity(0.3),
+                                  ),
+                                ),
+                                child: Row(
+                                  children: [
+                                    const Icon(
+                                      Icons.error_outline,
+                                      color: Colors.red,
+                                      size: 20,
+                                    ),
+                                    const SizedBox(width: 8),
+                                    Expanded(
+                                      child: Text(
+                                        _getErrorMessage(
+                                          loginState.errorMessage ??
+                                              'An error occurred',
+                                        ),
+                                        style: TextStyle(
+                                          color: Colors.red,
+                                          fontSize: fontSize - 2,
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
                         ],
                       ),
                     ),
-                  ),
-              ],
+                  ],
+                ),
+              ),
             ),
           ),
         ),

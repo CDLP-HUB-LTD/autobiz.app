@@ -25,14 +25,14 @@ class DeployBackendNotifier extends AutoDisposeNotifier<DeployBackendState> {
     try {
       final value = await _deployBackendRepository.deployBackened(data);
       if (!value.status) {
-        throw Exception(value.data?.serverMessage ?? 'failed');
+        throw Exception(value.data?.serverMessage);
       }
       state = state.copyWith(
         deployBackendState: LoadState.success,
         deployBackendResponse: value.data,
       );
 
-      onSuccess(value.data?.serverMessage ?? 'successful');
+      onSuccess(value.data?.serverMessage ?? 'Deployment successful');
     } catch (e) {
       // Call error callback - UNCOMMENT THIS!
       onError(e.toString());

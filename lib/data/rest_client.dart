@@ -93,6 +93,8 @@ import 'package:autobiz_app/core/config/env/base_env.dart';
 import 'package:autobiz_app/core/config/env/prod_env.dart';
 import 'package:autobiz_app/core/interceptor/header_interceptor.dart';
 import 'package:autobiz_app/data/local_data_storage.dart';
+import 'package:autobiz_app/hosting_screen/presentation/model/refresh_data_request.dart';
+import 'package:autobiz_app/hosting_screen/presentation/model/refresh_data_response.dart';
 import 'package:autobiz_app/login_screen/presentation/model/login_screen_request.dart';
 import 'package:autobiz_app/login_screen/presentation/model/login_screen_response.dart';
 import 'package:autobiz_app/transaction_screen/presentation/model/get_history_request.dart';
@@ -158,6 +160,11 @@ abstract class RestClient {
   @POST('autobizapp_mobile.php')
   Future<RecentHistoryResponse> recentHistoryRequest(
     @Body() RecentHistoryRequest request,
+  );
+
+  @POST('autobizapp_mobile.php')
+  Future<RefreshDataResponse> refreshDataRequest(
+    @Body() RefreshDataRequest request,
   );
 
   // Special handling for getConnectedWebsiteRequest to accept 400 responses

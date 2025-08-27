@@ -1,4 +1,4 @@
-// ignore_for_file: sized_box_for_whitespace, unnecessary_to_list_in_spreads, deprecated_member_use
+// ignore_for_file: sized_box_for_whitespace, unnecessary_to_list_in_spreads, deprecated_member_use, prefer_is_empty
 
 import 'package:autobiz_app/const/app_colors.dart';
 import 'package:autobiz_app/utils/enums.dart';
@@ -20,6 +20,8 @@ class HostingScreen extends ConsumerStatefulWidget {
 class _HostingScreenState extends ConsumerState<HostingScreen> {
   static const String _processName = 'au_mobile_website';
   bool isLoadingUpgrade = false;
+  String? loadingPlanName; // Track which plan is being processed
+  bool isLoadingDialog = false; // Track if dialog is loading
 
   @override
   void initState() {
@@ -228,6 +230,9 @@ class _HostingScreenState extends ConsumerState<HostingScreen> {
                     if (hostingData.hostingPlans?.isNotEmpty ?? false) ...[
                       ...hostingData.hostingPlans!.map((plan) {
                         final isCurrentPlan = plan.isCurrentPlan == 'yes';
+                        final planName = plan.name ?? '';
+                        final isLoading = loadingPlanName == planName;
+
                         return Padding(
                           padding: EdgeInsets.only(bottom: 15),
                           child: _buildPackageCard(
@@ -236,7 +241,8 @@ class _HostingScreenState extends ConsumerState<HostingScreen> {
                             '₦${_formatPrice(plan.price)}/mo',
                             '${_formatNumber(plan.transactionsPerMonth ?? 0)} transactions • ${plan.databaseSize ?? 'N/A'} GB database',
                             isCurrentPlan,
-                            plan.name ?? '',
+                            planName,
+                            isLoading,
                           ),
                         );
                       }).toList(),
@@ -249,6 +255,7 @@ class _HostingScreenState extends ConsumerState<HostingScreen> {
                         '5GB Storage • 100GB Bandwidth • 1 Database',
                         false,
                         'starter',
+                        loadingPlanName == 'starter',
                       ),
                       SizedBox(height: 15),
                       _buildPackageCard(
@@ -258,6 +265,7 @@ class _HostingScreenState extends ConsumerState<HostingScreen> {
                         '25GB Storage • 500GB Bandwidth • 5 Databases',
                         hostingData.hosting?.toLowerCase() == 'professional',
                         'professional',
+                        loadingPlanName == 'professional',
                       ),
                       SizedBox(height: 15),
                       _buildPackageCard(
@@ -267,6 +275,7 @@ class _HostingScreenState extends ConsumerState<HostingScreen> {
                         '100GB Storage • Unlimited Bandwidth • Unlimited Databases',
                         false,
                         'enterprise',
+                        loadingPlanName == 'enterprise',
                       ),
                       SizedBox(height: 15),
                       _buildPackageCard(
@@ -276,6 +285,7 @@ class _HostingScreenState extends ConsumerState<HostingScreen> {
                         '500GB Storage • Unlimited Bandwidth • Dedicated Server',
                         false,
                         'premium',
+                        loadingPlanName == 'premium',
                       ),
                     ],
                   ],
@@ -333,11 +343,31 @@ class _HostingScreenState extends ConsumerState<HostingScreen> {
     String features,
     bool isCurrent,
     String planName,
+    bool isLoading,
   ) {
+    final bool canClick =
+        !isLoadingUpgrade &&
+        !isLoadingDialog; // Prevent clicking when loading dialog
+    final bool isStarter = name.toLowerCase() == 'starter';
+    final bool isLoadingThisPlan = loadingPlanName == planName;
+
     return GestureDetector(
-      onTap: isCurrent
+      onTap: !canClick
           ? null
-          : () => _showUpgradeDialog(context, name, price, planName),
+          : () async {
+              if (isCurrent && isStarter) {
+                // Show loading and then renewal dialog
+                await _showModalWithLoading(
+                  () => _showRenewalDialog(context, name, price, planName),
+                );
+              } else if (!isCurrent) {
+                // Show loading and then upgrade dialog
+                await _showModalWithLoading(
+                  () => _showUpgradeDialog(context, name, price, planName),
+                );
+              }
+              // Do nothing if current plan and not starter (no action needed)
+            },
       child: Container(
         padding: EdgeInsets.all(15),
         decoration: BoxDecoration(
@@ -393,13 +423,30 @@ class _HostingScreenState extends ConsumerState<HostingScreen> {
                     ],
                   ],
                 ),
-                Text(
-                  price,
-                  style: TextStyle(
-                    fontSize: 16,
-                    fontWeight: FontWeight.bold,
-                    color: AppColors.primary,
-                  ),
+                Row(
+                  children: [
+                    Text(
+                      price,
+                      style: TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.bold,
+                        color: AppColors.primary,
+                      ),
+                    ),
+                    if (isLoadingThisPlan) ...[
+                      SizedBox(width: 10),
+                      SizedBox(
+                        width: 20,
+                        height: 20,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          valueColor: AlwaysStoppedAnimation<Color>(
+                            AppColors.primary,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ],
                 ),
               ],
             ),
@@ -416,7 +463,9 @@ class _HostingScreenState extends ConsumerState<HostingScreen> {
                     ),
                   ),
                 ),
-                if (!isCurrent)
+                if (canClick &&
+                    ((!isCurrent) || (isCurrent && isStarter)) &&
+                    !isLoadingThisPlan)
                   Icon(
                     Icons.arrow_forward_ios,
                     size: 14,
@@ -427,6 +476,182 @@ class _HostingScreenState extends ConsumerState<HostingScreen> {
           ],
         ),
       ),
+    );
+  }
+
+  // Show loading indicator before displaying modal
+  Future<void> _showModalWithLoading(VoidCallback showModal) async {
+    // Set loading state
+    setState(() {
+      isLoadingDialog = true;
+    });
+
+    // Show loading dialog
+    showDialog(
+      context: context,
+      barrierDismissible: false,
+      builder: (BuildContext context) {
+        return Center(
+          child: Container(
+            padding: EdgeInsets.all(20),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(10),
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                CircularProgressIndicator(
+                  valueColor: AlwaysStoppedAnimation<Color>(AppColors.primary),
+                ),
+                SizedBox(height: 16),
+                Text(
+                  'Loading package details...',
+                  style: TextStyle(
+                    color: AppColors.textSecondary,
+                    fontSize: 14,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+
+    // Simulate loading time
+    await Future.delayed(Duration(milliseconds: 1000));
+
+    // Close loading dialog
+    Navigator.of(context).pop();
+
+    // Reset loading state
+    setState(() {
+      isLoadingDialog = false;
+    });
+
+    // Show the actual modal
+    showModal();
+  }
+
+  void _showRenewalDialog(
+    BuildContext context,
+    String packageName,
+    String price,
+    String planName,
+  ) {
+    showDialog(
+      context: context,
+      builder: (BuildContext context) {
+        return AlertDialog(
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(15),
+          ),
+          title: Text(
+            'Renew Package',
+            style: TextStyle(fontWeight: FontWeight.bold),
+            textAlign: TextAlign.center,
+          ),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                'Renew your $packageName package?',
+                textAlign: TextAlign.center,
+                style: TextStyle(fontSize: 16, color: AppColors.textPrimary),
+              ),
+              SizedBox(height: 15),
+              Container(
+                padding: EdgeInsets.all(15),
+                decoration: BoxDecoration(
+                  color: AppColors.cardBackground ?? Colors.grey.shade50,
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: Column(
+                  children: [
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Text('Package:'),
+                        Text(
+                          '$packageName $price',
+                          style: TextStyle(fontWeight: FontWeight.bold),
+                        ),
+                      ],
+                    ),
+                    SizedBox(height: 8),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Text('Renewal Period:'),
+                        Text(
+                          '1 Month',
+                          style: TextStyle(color: AppColors.textSecondary),
+                        ),
+                      ],
+                    ),
+                    SizedBox(height: 8),
+                    Divider(),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Text('Total Amount:'),
+                        Text(
+                          price,
+                          style: TextStyle(
+                            fontWeight: FontWeight.bold,
+                            color: AppColors.success,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+              SizedBox(height: 10),
+              Text(
+                'Renewal will extend your current plan by 1 month.',
+                style: TextStyle(fontSize: 12, color: AppColors.textSecondary),
+                textAlign: TextAlign.center,
+              ),
+            ],
+          ),
+          actions: [
+            Row(
+              children: [
+                Expanded(
+                  child: TextButton(
+                    onPressed: () => Navigator.of(context).pop(),
+                    style: TextButton.styleFrom(
+                      side: BorderSide(color: AppColors.border),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                    ),
+                    child: Text('Cancel'),
+                  ),
+                ),
+                SizedBox(width: 10),
+                Expanded(
+                  child: ElevatedButton(
+                    onPressed: () {
+                      Navigator.of(context).pop();
+                      _handleUpgrade(packageName, planName, isRenewal: true);
+                    },
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: AppColors.primary,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                    ),
+                    child: Text('Renew', style: TextStyle(color: Colors.white)),
+                  ),
+                ),
+              ],
+            ),
+          ],
+        );
+      },
     );
   }
 
@@ -535,33 +760,20 @@ class _HostingScreenState extends ConsumerState<HostingScreen> {
                 SizedBox(width: 10),
                 Expanded(
                   child: ElevatedButton(
-                    onPressed: isLoadingUpgrade
-                        ? null
-                        : () {
-                            Navigator.of(context).pop();
-                            _handleUpgrade(packageName, planName);
-                          },
+                    onPressed: () {
+                      Navigator.of(context).pop();
+                      _handleUpgrade(packageName, planName);
+                    },
                     style: ElevatedButton.styleFrom(
                       backgroundColor: AppColors.primary,
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(8),
                       ),
                     ),
-                    child: isLoadingUpgrade
-                        ? SizedBox(
-                            width: 20,
-                            height: 20,
-                            child: CircularProgressIndicator(
-                              strokeWidth: 2,
-                              valueColor: AlwaysStoppedAnimation<Color>(
-                                Colors.white,
-                              ),
-                            ),
-                          )
-                        : Text(
-                            'Upgrade',
-                            style: TextStyle(color: Colors.white),
-                          ),
+                    child: Text(
+                      'Upgrade',
+                      style: TextStyle(color: Colors.white),
+                    ),
                   ),
                 ),
               ],
@@ -572,7 +784,11 @@ class _HostingScreenState extends ConsumerState<HostingScreen> {
     );
   }
 
-  Future<void> _handleUpgrade(String packageName, String planName) async {
+  Future<void> _handleUpgrade(
+    String packageName,
+    String planName, {
+    bool isRenewal = false,
+  }) async {
     final request = PurchaseHostingRequest(
       process: _processName,
       cmd: "purchase_hosting",
@@ -580,7 +796,10 @@ class _HostingScreenState extends ConsumerState<HostingScreen> {
       planName: planName,
     );
 
-    setState(() => isLoadingUpgrade = true);
+    setState(() {
+      isLoadingUpgrade = true;
+      loadingPlanName = planName;
+    });
 
     try {
       await ref
@@ -588,24 +807,96 @@ class _HostingScreenState extends ConsumerState<HostingScreen> {
           .purchaseHosting(
             data: request,
             onSuccess: (message) {
-              _showUpgradeSuccess(context, packageName);
+              if (isRenewal) {
+                _showRenewalSuccess(context, packageName);
+              } else {
+                _showUpgradeSuccess(context, packageName);
+              }
               _loadHostingData(); // Refresh data
             },
             onError: (error) {
               _showErrorDialog(
-                'Upgrade Failed',
+                isRenewal ? 'Renewal Failed' : 'Upgrade Failed',
                 'Insufficient balance. Please fund your wallet and try again',
               );
             },
           );
     } catch (e) {
       _showErrorDialog(
-        'Upgrade Failed',
+        isRenewal ? 'Renewal Failed' : 'Upgrade Failed',
         'An error occurred. Please try again.',
       );
     } finally {
-      setState(() => isLoadingUpgrade = false);
+      setState(() {
+        isLoadingUpgrade = false;
+        loadingPlanName = null;
+      });
     }
+  }
+
+  void _showRenewalSuccess(BuildContext context, String packageName) {
+    showDialog(
+      context: context,
+      barrierDismissible: false,
+      builder: (BuildContext context) {
+        return AlertDialog(
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(15),
+          ),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                width: 60,
+                height: 60,
+                decoration: BoxDecoration(
+                  color: AppColors.success,
+                  shape: BoxShape.circle,
+                ),
+                child: Icon(Icons.check, color: Colors.white, size: 30),
+              ),
+              SizedBox(height: 20),
+              Text(
+                'Renewal Successful!',
+                style: TextStyle(
+                  fontSize: 18,
+                  fontWeight: FontWeight.bold,
+                  color: AppColors.textPrimary,
+                ),
+                textAlign: TextAlign.center,
+              ),
+              SizedBox(height: 10),
+              Text(
+                'Your $packageName package has been renewed for another month.',
+                style: TextStyle(fontSize: 14, color: AppColors.textSecondary),
+                textAlign: TextAlign.center,
+              ),
+              SizedBox(height: 20),
+              Container(
+                width: double.infinity,
+                child: ElevatedButton(
+                  onPressed: () {
+                    Navigator.of(context).pop();
+                    // Refresh the page
+                    _loadHostingData();
+                  },
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: AppColors.primary,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                  ),
+                  child: Text(
+                    'Continue',
+                    style: TextStyle(color: Colors.white),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        );
+      },
+    );
   }
 
   void _showUpgradeSuccess(BuildContext context, String packageName) {

@@ -1,13 +1,48 @@
 import 'package:autobiz_app/dashboard_screen/view/dashboard_screen.dart';
 import 'package:autobiz_app/hosting_screen/view/hosting_screen.dart';
-import 'package:autobiz_app/hosting_screen/view/hosting_screen_wrapper.dart';
 import 'package:autobiz_app/login_screen/view/login_screen.dart';
 import 'package:autobiz_app/transaction_screen/view/transaction_screen.dart';
 import 'package:autobiz_app/website_screen/view/website_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-void main() {
+// Add Firebase imports
+import 'package:firebase_core/firebase_core.dart';
+import 'package:firebase_messaging/firebase_messaging.dart';
+
+// Add notification service import
+import 'services/notification_service.dart';
+
+// Background message handler (must be at top level, outside any class)
+@pragma('vm:entry-point')
+Future<void> _firebaseMessagingBackgroundHandler(RemoteMessage message) async {
+  // Initialize Firebase for background messages
+  await Firebase.initializeApp();
+
+  print('📱 Background message received: ${message.notification?.title}');
+  // Handle background message logic here if needed
+}
+
+void main() async {
+  // Ensure Flutter bindings are initialized before Firebase
+  WidgetsFlutterBinding.ensureInitialized();
+
+  try {
+    // Initialize Firebase
+    await Firebase.initializeApp();
+    print('✅ Firebase initialized successfully');
+
+    // Set up background message handler
+    FirebaseMessaging.onBackgroundMessage(_firebaseMessagingBackgroundHandler);
+
+    // Initialize notification service
+    await NotificationService().initialize();
+    print('✅ NotificationService initialized successfully');
+  } catch (e) {
+    print('❌ Error during initialization: $e');
+  }
+
+  // Run the app
   runApp(const ProviderScope(child: MyApp()));
 }
 
@@ -18,7 +53,7 @@ class MyApp extends StatelessWidget {
   Widget build(BuildContext context) {
     return MaterialApp(
       debugShowCheckedModeBanner: false,
-      title: 'HostManager',
+      title: 'Host Manager',
       theme: ThemeData(
         primarySwatch: Colors.blue,
         fontFamily: 'SF Pro Display',
@@ -42,14 +77,21 @@ class MyApp extends StatelessWidget {
               return MaterialPageRoute(
                 builder: (_) => HostingScreen(domain: domain),
               );
-            } else {
-              // Show domain selection screen first
-              return MaterialPageRoute(builder: (_) => HostingWrapperScreen());
+              // } else {
+              //   // Show domain selection screen first
+              //   return MaterialPageRoute(builder: (_) => HostingWrapperScreen());
             }
 
           case '/transaction':
             return MaterialPageRoute(
               builder: (_) => const TransactionsScreen(),
+            );
+
+          // Add notification-specific routes
+          case '/notification':
+            return MaterialPageRoute(
+              builder: (_) =>
+                  const DashboardScreen(), // Navigate to dashboard for now
             );
 
           default:
