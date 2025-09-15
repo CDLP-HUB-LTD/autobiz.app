@@ -89,14 +89,30 @@
 //   };
 //   return RestClient(ref.read(_dio.call(env)));
 // });
+import 'package:autobiz_app/complete_kyc/presentation/model/complete_kyc_request.dart';
+import 'package:autobiz_app/complete_kyc/presentation/model/complete_kyc_response.dart';
 import 'package:autobiz_app/core/config/env/base_env.dart';
 import 'package:autobiz_app/core/config/env/prod_env.dart';
 import 'package:autobiz_app/core/interceptor/header_interceptor.dart';
 import 'package:autobiz_app/data/local_data_storage.dart';
+import 'package:autobiz_app/generate_account/presentation/model/generate_account_number_request.dart';
+import 'package:autobiz_app/generate_account/presentation/model/generate_account_number_response.dart';
 import 'package:autobiz_app/hosting_screen/presentation/model/refresh_data_request.dart';
 import 'package:autobiz_app/hosting_screen/presentation/model/refresh_data_response.dart';
+import 'package:autobiz_app/login_screen/forgot_password/presentation/model/forgot_password_request.dart';
+import 'package:autobiz_app/login_screen/forgot_password/presentation/model/forgot_password_response.dart';
+import 'package:autobiz_app/login_screen/otp_screen/presentation/model/resend_otp_request.dart';
+import 'package:autobiz_app/login_screen/otp_screen/presentation/model/resend_otp_response.dart';
+import 'package:autobiz_app/login_screen/otp_screen/presentation/model/verify_email_request.dart';
+import 'package:autobiz_app/login_screen/otp_screen/presentation/model/verify_email_response.dart';
 import 'package:autobiz_app/login_screen/presentation/model/login_screen_request.dart';
 import 'package:autobiz_app/login_screen/presentation/model/login_screen_response.dart';
+import 'package:autobiz_app/login_screen/registration_screen/presentation/model/registration_screen_request.dart';
+import 'package:autobiz_app/login_screen/registration_screen/presentation/model/registration_screen_response.dart';
+import 'package:autobiz_app/login_screen/registration_screen/presentation/model/website_data_request.dart';
+import 'package:autobiz_app/login_screen/registration_screen/presentation/model/website_data_response.dart';
+import 'package:autobiz_app/login_screen/reset_password/presentation/model/reset_password_request.dart';
+import 'package:autobiz_app/login_screen/reset_password/presentation/model/reset_password_response.dart';
 import 'package:autobiz_app/transaction_screen/presentation/model/get_history_request.dart';
 import 'package:autobiz_app/transaction_screen/presentation/model/get_history_response.dart';
 import 'package:autobiz_app/transaction_screen/presentation/model/recent_history_request.dart';
@@ -165,6 +181,41 @@ abstract class RestClient {
   @POST('autobizapp_mobile.php')
   Future<RefreshDataResponse> refreshDataRequest(
     @Body() RefreshDataRequest request,
+  );
+
+  @POST('autobizapp_mobile.php')
+  Future<ResetPasswordResponse> resetPasswordRequest(
+    @Body() ResetPasswordRequest request,
+  );
+
+  @POST('autobizapp_mobile.php')
+  Future<ForgotPasswordResponse> forgotPasswordRequest(
+    @Body() ForgotPasswordRequest request,
+  );
+
+  @POST('autobizapp_mobile.php')
+  Future<VerifyEmailResponse> verifyEmailRequest(
+    @Body() VerifyEmailRequest request,
+  );
+
+  @POST('autobizapp_mobile.php')
+  Future<RegistrationScreenResponse> registrationScreenRequest(
+    @Body() RegistrationScreenRequest request,
+  );
+
+  @POST('autobizapp_mobile.php')
+  Future<WebsiteDataResponse> websiteDataRequest(
+    @Body() WebsiteDataRequest request,
+  );
+  @POST('autobizapp_mobile.php')
+  Future<ResendotpResponse> resendotpRequest(@Body() ResendotpRequest request);
+  @POST('autobizapp_mobile.php')
+  Future<CompletekycResponse> completekycRequest(
+    @Body() CompletekycRequest request,
+  );
+  @POST('autobizapp_mobile.php')
+  Future<GenerateAccountNumberResponse> generateAccountNumberRequest(
+    @Body() GenerateAccountNumberRequest request,
   );
 
   // Special handling for getConnectedWebsiteRequest to accept 400 responses

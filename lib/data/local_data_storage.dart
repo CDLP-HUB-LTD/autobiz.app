@@ -42,10 +42,8 @@ class SecureStorage {
   Future<LoginScreenResponse?> getLoginResponse() async {
     try {
       String? jsonString = await _storage.read(key: 'login_response');
-      if (jsonString != null) {
-        Map<String, dynamic> jsonMap = jsonDecode(jsonString);
-        return LoginScreenResponse.fromJson(jsonMap);
-      }
+      Map<String, dynamic> jsonMap = jsonDecode(jsonString!);
+      return LoginScreenResponse.fromJson(jsonMap);
     } catch (e) {
       debugPrint('Error retrieving login response: $e');
     }

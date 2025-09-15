@@ -1,5 +1,6 @@
-// ignore_for_file: deprecated_member_use
+// ignore_for_file: deprecated_member_use, use_build_context_synchronously
 
+import 'package:autobiz_app/complete_kyc/view/complete_kyc_screen.dart';
 import 'package:autobiz_app/const/app_colors.dart';
 import 'package:autobiz_app/hosting_screen/presentation/notifier/refresh_data_notifier.dart';
 import 'package:autobiz_app/login_screen/presentation/notifier/login_screen_notifier.dart';
@@ -12,7 +13,6 @@ import 'package:autobiz_app/utils/enums.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:url_launcher/url_launcher.dart';
 
 class DashboardScreen extends ConsumerStatefulWidget {
   const DashboardScreen({super.key});
@@ -191,9 +191,6 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
                   ),
                 );
 
-                // Clear session data if needed
-                // ref.read(loginScreenNotifierProvider.notifier).logout();
-
                 // Navigate to login after a short delay
                 Future.delayed(Duration(milliseconds: 40), () {
                   Navigator.of(context).pushAndRemoveUntil(
@@ -218,105 +215,113 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
     );
   }
 
-  Future<void> _launchKYCUrl() async {
-    try {
-      const url = 'https://autobiz.app/';
-      final Uri uri = Uri.parse(url);
-
-      // Try different launch modes in order of preference
-      bool launched = false;
-
-      // First try: External application (preferred)
-      try {
-        if (await canLaunchUrl(uri)) {
-          launched = await launchUrl(uri, mode: LaunchMode.externalApplication);
-        }
-      } catch (e) {
-        // Continue to next attempt
-      }
-
-      // Second try: Platform default
-      if (!launched) {
-        try {
-          launched = await launchUrl(uri, mode: LaunchMode.platformDefault);
-        } catch (e) {
-          // Continue to next attempt
-        }
-      }
-
-      // Third try: In-app web view as fallback
-      if (!launched) {
-        try {
-          launched = await launchUrl(uri, mode: LaunchMode.inAppWebView);
-        } catch (e) {
-          // Continue to error handling
-        }
-      }
-
-      if (!launched) {
-        throw 'Could not launch $url';
-      }
-    } catch (e) {
-      // Show error message if URL can't be launched
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Row(
-              children: [
-                Icon(Icons.error_outline, color: Colors.white, size: 20),
-                SizedBox(width: 8),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text('Could not open KYC verification link'),
-                      Text(
-                        'Please visit https://autobiz.app/ manually',
-                        style: TextStyle(fontSize: 12, color: Colors.white70),
-                      ),
-                    ],
-                  ),
-                ),
-                // Copy URL button
-                GestureDetector(
-                  onTap: () async {
-                    await Clipboard.setData(
-                      ClipboardData(text: 'https://autobiz.app/'),
-                    );
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(
-                        content: Text('URL copied to clipboard!'),
-                        backgroundColor: AppColors.success,
-                        duration: Duration(seconds: 2),
-                      ),
-                    );
-                  },
-                  child: Container(
-                    padding: EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                    decoration: BoxDecoration(
-                      color: Colors.white24,
-                      borderRadius: BorderRadius.circular(4),
-                    ),
-                    child: Text(
-                      'Copy URL',
-                      style: TextStyle(fontSize: 12, color: Colors.white),
-                    ),
-                  ),
-                ),
-              ],
-            ),
-            backgroundColor: AppColors.error,
-            duration: Duration(seconds: 5),
-            behavior: SnackBarBehavior.floating,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(8),
-            ),
-          ),
-        );
-      }
-    }
+  // Navigate to Complete KYC Screen
+  void _navigateToCompleteKyc() {
+    Navigator.push(
+      context,
+      MaterialPageRoute(builder: (context) => const CompleteKycScreen()),
+    );
   }
+
+  // Future<void> _launchKYCUrl() async {
+  //   try {
+  //     const url = 'https://autobiz.app/';
+  //     final Uri uri = Uri.parse(url);
+
+  //     // Try different launch modes in order of preference
+  //     bool launched = false;
+
+  //     // First try: External application (preferred)
+  //     try {
+  //       if (await canLaunchUrl(uri)) {
+  //         launched = await launchUrl(uri, mode: LaunchMode.externalApplication);
+  //       }
+  //     } catch (e) {
+  //       // Continue to next attempt
+  //     }
+
+  //     // Second try: Platform default
+  //     if (!launched) {
+  //       try {
+  //         launched = await launchUrl(uri, mode: LaunchMode.platformDefault);
+  //       } catch (e) {
+  //         // Continue to next attempt
+  //       }
+  //     }
+
+  //     // Third try: In-app web view as fallback
+  //     if (!launched) {
+  //       try {
+  //         launched = await launchUrl(uri, mode: LaunchMode.inAppWebView);
+  //       } catch (e) {
+  //         // Continue to error handling
+  //       }
+  //     }
+
+  //     if (!launched) {
+  //       throw 'Could not launch $url';
+  //     }
+  //   } catch (e) {
+  //     // Show error message if URL can't be launched
+  //     if (mounted) {
+  //       ScaffoldMessenger.of(context).showSnackBar(
+  //         SnackBar(
+  //           content: Row(
+  //             children: [
+  //               Icon(Icons.error_outline, color: Colors.white, size: 20),
+  //               SizedBox(width: 8),
+  //               Expanded(
+  //                 child: Column(
+  //                   crossAxisAlignment: CrossAxisAlignment.start,
+  //                   mainAxisSize: MainAxisSize.min,
+  //                   children: [
+  //                     Text('Could not open KYC verification link'),
+  //                     Text(
+  //                       'Please visit https://autobiz.app/ manually',
+  //                       style: TextStyle(fontSize: 12, color: Colors.white70),
+  //                     ),
+  //                   ],
+  //                 ),
+  //               ),
+  //               // Copy URL button
+  //               GestureDetector(
+  //                 onTap: () async {
+  //                   await Clipboard.setData(
+  //                     ClipboardData(text: 'https://autobiz.app/'),
+  //                   );
+  //                   ScaffoldMessenger.of(context).showSnackBar(
+  //                     SnackBar(
+  //                       content: Text('URL copied to clipboard!'),
+  //                       backgroundColor: AppColors.success,
+  //                       duration: Duration(seconds: 2),
+  //                     ),
+  //                   );
+  //                 },
+  //                 child: Container(
+  //                   padding: EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+  //                   decoration: BoxDecoration(
+  //                     color: Colors.white24,
+  //                     borderRadius: BorderRadius.circular(4),
+  //                   ),
+  //                   child: Text(
+  //                     'Copy URL',
+  //                     style: TextStyle(fontSize: 12, color: Colors.white),
+  //                   ),
+  //                 ),
+  //               ),
+  //             ],
+  //           ),
+  //           backgroundColor: AppColors.error,
+  //           duration: Duration(seconds: 5),
+  //           behavior: SnackBarBehavior.floating,
+  //           shape: RoundedRectangleBorder(
+  //             borderRadius: BorderRadius.circular(8),
+  //           ),
+  //         ),
+  //       );
+  //     }
+  //   }
+  // }
 
   void _initializeTabController(int accountCount) {
     if (_tabController?.length != accountCount) {
@@ -784,7 +789,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
                                   ),
                                   SizedBox(height: 4),
                                   Text(
-                                    'Kindly go to https://autobiz.app/ for your KYC verification to get your account number.',
+                                    'To get your account number, please complete your KYC verification.',
                                     style: TextStyle(
                                       fontSize: 12,
                                       color: AppColors.textSecondary,
@@ -793,7 +798,8 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
                                   ),
                                   SizedBox(height: 12),
                                   GestureDetector(
-                                    onTap: _launchKYCUrl,
+                                    onTap:
+                                        _navigateToCompleteKyc, // Changed from _launchKYCUrl
                                     child: Container(
                                       padding: EdgeInsets.symmetric(
                                         horizontal: 16,

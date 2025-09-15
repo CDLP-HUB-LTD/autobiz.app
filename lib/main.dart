@@ -1,3 +1,5 @@
+// ignore_for_file: avoid_print
+
 import 'package:autobiz_app/dashboard_screen/view/dashboard_screen.dart';
 import 'package:autobiz_app/hosting_screen/view/hosting_screen.dart';
 import 'package:autobiz_app/login_screen/view/login_screen.dart';
@@ -103,6 +105,7 @@ class MyApp extends StatelessWidget {
               ),
             );
         }
+        return null;
       },
     );
   }

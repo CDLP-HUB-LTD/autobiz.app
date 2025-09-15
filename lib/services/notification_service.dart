@@ -159,7 +159,6 @@ class NotificationService {
   Future<void> _sendTokenToServer(String? token) async {
     if (token != null) {
       try {
-        // TODO: Replace with your actual API endpoint
         // Example: await ApiService.sendFCMToken(token);
 
         if (kDebugMode) {

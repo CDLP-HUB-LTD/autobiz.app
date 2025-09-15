@@ -38,6 +38,43 @@ class _WebsitesScreenState extends ConsumerState<WebsitesScreen> {
   bool isLoadingMTN = false;
   bool isLoadingHosting = false;
 
+  // Add these new search variables
+  final TextEditingController _searchController = TextEditingController();
+  List<GetConnectedDatum> _filteredWebsites = [];
+  String _searchQuery = '';
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
+
+  // Add this search method
+  void _filterWebsites(String query, List<GetConnectedDatum> allWebsites) {
+    setState(() {
+      _searchQuery = query.toLowerCase();
+      if (_searchQuery.isEmpty) {
+        _filteredWebsites = allWebsites;
+      } else {
+        _filteredWebsites = allWebsites.where((website) {
+          final domainName = (website.domainName ?? '').toLowerCase();
+          final domainUrl = (website.domainUrl ?? '').toLowerCase();
+          final status = (website.status ?? '').toLowerCase();
+
+          return domainName.contains(_searchQuery) ||
+              domainUrl.contains(_searchQuery) ||
+              status.contains(_searchQuery);
+        }).toList();
+      }
+    });
+  }
+
+  // Add this clear search method
+  void _clearSearch(List<GetConnectedDatum> allWebsites) {
+    _searchController.clear();
+    _filterWebsites('', allWebsites);
+  }
+
   @override
   void initState() {
     super.initState();
@@ -72,6 +109,19 @@ class _WebsitesScreenState extends ConsumerState<WebsitesScreen> {
     final getHostingState = ref.watch(getHostingNotifierProvider);
     hostingData = getHostingState.getHostingResponse?.data;
 
+    // Get websites count for display
+    final websites = websiteState.getConnectedWebsiteResponse?.data ?? [];
+
+    // Initialize filtered websites if empty
+    if (_filteredWebsites.isEmpty &&
+        websites.isNotEmpty &&
+        _searchQuery.isEmpty) {
+      _filteredWebsites = websites;
+    }
+
+    // Use filtered websites for display
+    final displayWebsites = _searchQuery.isEmpty ? websites : _filteredWebsites;
+
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
@@ -91,14 +141,136 @@ class _WebsitesScreenState extends ConsumerState<WebsitesScreen> {
         ),
         centerTitle: true,
       ),
-      body: _buildBody(websiteState),
+      body: Column(
+        children: [
+          // Website Count Display - Updated to show search results
+          Container(
+            width: double.infinity,
+            padding: EdgeInsets.symmetric(
+              horizontal: MediaQuery.of(context).size.width * 0.04,
+              vertical: MediaQuery.of(context).size.height * 0.015,
+            ),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text(
+                  _searchQuery.isEmpty
+                      ? '${websites.length} Connected Website${websites.length != 1 ? 's' : ''}'
+                      : '${displayWebsites.length} of ${websites.length} Website${websites.length != 1 ? 's' : ''}',
+                  style: TextStyle(
+                    fontSize: MediaQuery.of(context).size.width * 0.04,
+                    fontWeight: FontWeight.w600,
+                    color: AppColors.textPrimary,
+                  ),
+                ),
+                if (_searchQuery.isNotEmpty)
+                  Text(
+                    'Filtered',
+                    style: TextStyle(
+                      fontSize: MediaQuery.of(context).size.width * 0.035,
+                      color: AppColors.primary,
+                      fontWeight: FontWeight.w500,
+                    ),
+                  ),
+              ],
+            ),
+          ),
+
+          // Search bar container - Updated with functionality
+          Container(
+            margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(12),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withOpacity(0.05),
+                  blurRadius: 8,
+                  offset: const Offset(0, 2),
+                ),
+              ],
+            ),
+            child: TextField(
+              controller: _searchController,
+              decoration: InputDecoration(
+                hintText: 'Search by domain name, URL, or status...',
+                hintStyle: TextStyle(
+                  color: AppColors.textSecondary,
+                  fontSize: 14,
+                ),
+                prefixIcon: Icon(
+                  Icons.search,
+                  color: AppColors.textSecondary,
+                  size: 20,
+                ),
+                suffixIcon: _searchQuery.isNotEmpty
+                    ? IconButton(
+                        icon: Icon(
+                          Icons.clear,
+                          color: AppColors.textSecondary,
+                          size: 20,
+                        ),
+                        onPressed: () => _clearSearch(websites),
+                        tooltip: 'Clear search',
+                      )
+                    : null,
+                border: InputBorder.none,
+                contentPadding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 12,
+                ),
+              ),
+              style: TextStyle(color: AppColors.textPrimary, fontSize: 14),
+              onChanged: (value) => _filterWebsites(value, websites),
+            ),
+          ),
+
+          // Show no results message when search returns empty
+          if (_searchQuery.isNotEmpty && displayWebsites.isEmpty)
+            Container(
+              width: double.infinity,
+              margin: EdgeInsets.symmetric(
+                horizontal: MediaQuery.of(context).size.width * 0.04,
+              ),
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: AppColors.primary.withOpacity(0.1),
+                borderRadius: BorderRadius.circular(8),
+              ),
+              child: Row(
+                children: [
+                  Icon(Icons.info_outline, color: AppColors.primary, size: 16),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      'No websites found matching "$_searchQuery"',
+                      style: TextStyle(
+                        fontSize: MediaQuery.of(context).size.width * 0.035,
+                        color: AppColors.primary,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+
+          // Main body content
+          Expanded(child: _buildBody(websiteState)),
+        ],
+      ),
     );
   }
 
+  // Update your _buildWebsitesList method to use filtered results
   Widget _buildWebsitesList(GetConnectedWebsiteResponse? response) {
-    final websites = response?.data ?? [];
+    final allWebsites = response?.data ?? [];
 
-    if (websites.isEmpty) {
+    // Use filtered websites when searching, otherwise use all websites
+    final websitesToDisplay = _searchQuery.isNotEmpty
+        ? _filteredWebsites
+        : allWebsites;
+
+    if (allWebsites.isEmpty) {
       return _buildEmptyState(response?.serverMessage);
     }
 
@@ -115,23 +287,7 @@ class _WebsitesScreenState extends ConsumerState<WebsitesScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Container(
-              width: double.infinity,
-              padding: EdgeInsets.symmetric(
-                horizontal: MediaQuery.of(context).size.width * 0.02,
-                vertical: MediaQuery.of(context).size.height * 0.01,
-              ),
-              child: Text(
-                '${websites.length} Connected Website${websites.length != 1 ? 's' : ''}',
-                style: TextStyle(
-                  fontSize: MediaQuery.of(context).size.width * 0.04,
-                  fontWeight: FontWeight.w600,
-                  color: AppColors.textPrimary,
-                ),
-              ),
-            ),
-            SizedBox(height: MediaQuery.of(context).size.height * 0.015),
-            ...websites
+            ...websitesToDisplay
                 .map(
                   (website) => Padding(
                     padding: EdgeInsets.only(
@@ -297,29 +453,6 @@ class _WebsitesScreenState extends ConsumerState<WebsitesScreen> {
               ),
               textAlign: TextAlign.center,
             ),
-            SizedBox(height: MediaQuery.of(context).size.height * 0.03),
-            Container(
-              width: MediaQuery.of(context).size.width * 0.5,
-              height: MediaQuery.of(context).size.height * 0.06,
-              child: ElevatedButton(
-                onPressed: () {
-                  // Navigate to add website screen
-                },
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: AppColors.primary,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(8),
-                  ),
-                ),
-                child: Text(
-                  'Add Website',
-                  style: TextStyle(
-                    color: Colors.white,
-                    fontSize: MediaQuery.of(context).size.width * 0.035,
-                  ),
-                ),
-              ),
-            ),
           ],
         ),
       ),
@@ -329,7 +462,7 @@ class _WebsitesScreenState extends ConsumerState<WebsitesScreen> {
   Widget _buildWebsiteCard(BuildContext context, GetConnectedDatum website) {
     return Container(
       constraints: BoxConstraints(
-        minHeight: MediaQuery.of(context).size.height * 0.2,
+        minHeight: MediaQuery.of(context).size.height * 0.1,
         maxWidth: MediaQuery.of(context).size.width * 0.95,
       ),
       padding: EdgeInsets.all(MediaQuery.of(context).size.width * 0.035),
@@ -753,7 +886,7 @@ class _WebsitesScreenState extends ConsumerState<WebsitesScreen> {
 
                 SizedBox(height: MediaQuery.of(context).size.height * 0.015),
                 Text(
-                  $ServerMessage ?? 'The action was completed successfully',
+                  $ServerMessage,
                   style: TextStyle(
                     fontSize: MediaQuery.of(context).size.width * 0.035,
                     color: AppColors.textSecondary,

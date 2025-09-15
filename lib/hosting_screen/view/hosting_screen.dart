@@ -1,4 +1,4 @@
-// ignore_for_file: sized_box_for_whitespace, unnecessary_to_list_in_spreads, deprecated_member_use, prefer_is_empty
+// ignore_for_file: sized_box_for_whitespace, unnecessary_to_list_in_spreads, deprecated_member_use, prefer_is_empty, use_build_context_synchronously
 
 import 'package:autobiz_app/const/app_colors.dart';
 import 'package:autobiz_app/utils/enums.dart';

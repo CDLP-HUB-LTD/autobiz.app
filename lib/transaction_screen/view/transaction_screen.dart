@@ -1,4 +1,4 @@
-// ignore_for_file: deprecated_member_use, unused_element
+// ignore_for_file: deprecated_member_use, unused_element, unused_local_variable
 
 import 'package:autobiz_app/const/app_colors.dart';
 import 'package:autobiz_app/transaction_screen/presentation/model/get_history_request.dart';

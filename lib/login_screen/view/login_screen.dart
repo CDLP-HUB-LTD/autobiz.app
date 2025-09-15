@@ -3,6 +3,8 @@
 import 'package:autobiz_app/const/app_colors.dart';
 import 'package:autobiz_app/login_screen/presentation/model/login_screen_request.dart';
 import 'package:autobiz_app/login_screen/presentation/notifier/login_screen_notifier.dart';
+import 'package:autobiz_app/login_screen/forgot_password/view/forgot_password_screen.dart';
+import 'package:autobiz_app/login_screen/registration_screen/view/registration_screen.dart';
 import 'package:autobiz_app/services/notification_service.dart';
 import 'package:autobiz_app/utils/enums.dart';
 import 'package:flutter/material.dart';
@@ -104,6 +106,20 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
         );
       }
     }
+  }
+
+  void _navigateToRegister() {
+    Navigator.push(
+      context,
+      MaterialPageRoute(builder: (context) => const RegistrationScreen()),
+    );
+  }
+
+  void _navigateToForgotPassword() {
+    Navigator.push(
+      context,
+      MaterialPageRoute(builder: (context) => const ForgotPasswordScreen()),
+    );
   }
 
   String _getErrorMessage(String error) {
@@ -321,6 +337,29 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                                   ),
                                 ),
                               ),
+                              // Forgot Password Link
+                              Container(
+                                width: double.infinity,
+                                alignment: Alignment.centerRight,
+                                margin: EdgeInsets.only(top: 8),
+                                child: GestureDetector(
+                                  onTap: isLoading
+                                      ? null
+                                      : _navigateToForgotPassword,
+                                  child: Text(
+                                    'Forgot Password?',
+                                    style: TextStyle(
+                                      fontSize: fontSize - 1,
+                                      fontWeight: FontWeight.w500,
+                                      color: isLoading
+                                          ? AppColors.textSecondary.withOpacity(
+                                              0.5,
+                                            )
+                                          : AppColors.primary,
+                                    ),
+                                  ),
+                                ),
+                              ),
                             ],
                           ),
                           SizedBox(height: spacing * 1.5),
@@ -372,13 +411,57 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                             ),
                           ),
 
+                          // Registration Section
+                          SizedBox(height: spacing * 1.2),
+                          Container(
+                            width: double.infinity,
+                            padding: EdgeInsets.symmetric(
+                              horizontal:
+                                  MediaQuery.of(context).size.width * 0.02,
+                              vertical:
+                                  MediaQuery.of(context).size.height * 0.015,
+                            ),
+                            child: Row(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                Text(
+                                  "Don't have an account? ",
+                                  style: TextStyle(
+                                    fontSize: fontSize - 1,
+                                    color: AppColors.textSecondary,
+                                  ),
+                                ),
+                                GestureDetector(
+                                  onTap: isLoading ? null : _navigateToRegister,
+                                  child: Text(
+                                    'Register',
+                                    style: TextStyle(
+                                      fontSize: fontSize - 1,
+                                      fontWeight: FontWeight.w600,
+                                      color: isLoading
+                                          ? AppColors.textSecondary.withOpacity(
+                                              0.5,
+                                            )
+                                          : AppColors.primary,
+                                      decoration: TextDecoration.underline,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+
                           // Error message display
                           if (loginState.loginScreenState == LoadState.error)
                             Padding(
-                              padding: const EdgeInsets.only(top: 16),
+                              padding: EdgeInsets.only(
+                                top: MediaQuery.of(context).size.height * 0.02,
+                              ),
                               child: Container(
                                 width: double.infinity,
-                                padding: const EdgeInsets.all(12),
+                                padding: EdgeInsets.all(
+                                  MediaQuery.of(context).size.width * 0.03,
+                                ),
                                 decoration: BoxDecoration(
                                   color: Colors.red.withOpacity(0.1),
                                   borderRadius: BorderRadius.circular(8),
@@ -388,12 +471,18 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                                 ),
                                 child: Row(
                                   children: [
-                                    const Icon(
+                                    Icon(
                                       Icons.error_outline,
                                       color: Colors.red,
-                                      size: 20,
+                                      size:
+                                          MediaQuery.of(context).size.width *
+                                          0.05,
                                     ),
-                                    const SizedBox(width: 8),
+                                    SizedBox(
+                                      width:
+                                          MediaQuery.of(context).size.width *
+                                          0.02,
+                                    ),
                                     Expanded(
                                       child: Text(
                                         _getErrorMessage(
