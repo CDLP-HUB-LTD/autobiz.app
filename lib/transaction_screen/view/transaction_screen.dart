@@ -363,6 +363,7 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
                 : RefreshIndicator(
                     onRefresh: () async => _loadTransactions(),
                     child: ListView.builder(
+                      physics: AlwaysScrollableScrollPhysics(), // Add this
                       padding: EdgeInsets.all(20),
                       itemCount: filteredTransactions.length,
                       itemBuilder: (context, index) {
@@ -567,7 +568,7 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
             bottom: MediaQuery.of(context).viewInsets.bottom,
           ),
           child: Container(
-            height: MediaQuery.of(context).size.height * 0.5,
+            height: MediaQuery.of(context).size.height * 0.6,
             decoration: BoxDecoration(
               color: Colors.white,
               borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
@@ -827,6 +828,7 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
                     ],
                   ),
                 ),
+                SizedBox(height: 35),
               ],
             ),
           ),

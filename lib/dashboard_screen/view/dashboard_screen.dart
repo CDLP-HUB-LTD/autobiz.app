@@ -10,6 +10,7 @@ import 'package:autobiz_app/transaction_screen/presentation/notifier/get_history
 import 'package:autobiz_app/transaction_screen/presentation/notifier/recent_history_notifier.dart';
 import 'package:autobiz_app/transaction_screen/view/transaction_screen.dart';
 import 'package:autobiz_app/utils/enums.dart';
+import 'package:autobiz_app/website_screen/view/website_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -222,106 +223,6 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
       MaterialPageRoute(builder: (context) => const CompleteKycScreen()),
     );
   }
-
-  // Future<void> _launchKYCUrl() async {
-  //   try {
-  //     const url = 'https://autobiz.app/';
-  //     final Uri uri = Uri.parse(url);
-
-  //     // Try different launch modes in order of preference
-  //     bool launched = false;
-
-  //     // First try: External application (preferred)
-  //     try {
-  //       if (await canLaunchUrl(uri)) {
-  //         launched = await launchUrl(uri, mode: LaunchMode.externalApplication);
-  //       }
-  //     } catch (e) {
-  //       // Continue to next attempt
-  //     }
-
-  //     // Second try: Platform default
-  //     if (!launched) {
-  //       try {
-  //         launched = await launchUrl(uri, mode: LaunchMode.platformDefault);
-  //       } catch (e) {
-  //         // Continue to next attempt
-  //       }
-  //     }
-
-  //     // Third try: In-app web view as fallback
-  //     if (!launched) {
-  //       try {
-  //         launched = await launchUrl(uri, mode: LaunchMode.inAppWebView);
-  //       } catch (e) {
-  //         // Continue to error handling
-  //       }
-  //     }
-
-  //     if (!launched) {
-  //       throw 'Could not launch $url';
-  //     }
-  //   } catch (e) {
-  //     // Show error message if URL can't be launched
-  //     if (mounted) {
-  //       ScaffoldMessenger.of(context).showSnackBar(
-  //         SnackBar(
-  //           content: Row(
-  //             children: [
-  //               Icon(Icons.error_outline, color: Colors.white, size: 20),
-  //               SizedBox(width: 8),
-  //               Expanded(
-  //                 child: Column(
-  //                   crossAxisAlignment: CrossAxisAlignment.start,
-  //                   mainAxisSize: MainAxisSize.min,
-  //                   children: [
-  //                     Text('Could not open KYC verification link'),
-  //                     Text(
-  //                       'Please visit https://autobiz.app/ manually',
-  //                       style: TextStyle(fontSize: 12, color: Colors.white70),
-  //                     ),
-  //                   ],
-  //                 ),
-  //               ),
-  //               // Copy URL button
-  //               GestureDetector(
-  //                 onTap: () async {
-  //                   await Clipboard.setData(
-  //                     ClipboardData(text: 'https://autobiz.app/'),
-  //                   );
-  //                   ScaffoldMessenger.of(context).showSnackBar(
-  //                     SnackBar(
-  //                       content: Text('URL copied to clipboard!'),
-  //                       backgroundColor: AppColors.success,
-  //                       duration: Duration(seconds: 2),
-  //                     ),
-  //                   );
-  //                 },
-  //                 child: Container(
-  //                   padding: EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-  //                   decoration: BoxDecoration(
-  //                     color: Colors.white24,
-  //                     borderRadius: BorderRadius.circular(4),
-  //                   ),
-  //                   child: Text(
-  //                     'Copy URL',
-  //                     style: TextStyle(fontSize: 12, color: Colors.white),
-  //                   ),
-  //                 ),
-  //               ),
-  //             ],
-  //           ),
-  //           backgroundColor: AppColors.error,
-  //           duration: Duration(seconds: 5),
-  //           behavior: SnackBarBehavior.floating,
-  //           shape: RoundedRectangleBorder(
-  //             borderRadius: BorderRadius.circular(8),
-  //           ),
-  //         ),
-  //       );
-  //     }
-  //   }
-  // }
 
   void _initializeTabController(int accountCount) {
     if (_tabController?.length != accountCount) {
@@ -884,61 +785,73 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
                           String label,
                           IconData icon,
                         ) {
-                          return Container(
-                            constraints: BoxConstraints(
-                              minHeight:
-                                  MediaQuery.of(context).size.height * 0.12,
-                              maxWidth: screenWidth * 0.45,
-                            ),
-                            padding: EdgeInsets.all(
-                              MediaQuery.of(context).size.width * 0.035,
-                            ),
-                            decoration: BoxDecoration(
-                              color: Colors.white,
-                              borderRadius: BorderRadius.circular(10),
-                              border: Border.all(color: AppColors.border),
-                              boxShadow: [
-                                BoxShadow(
-                                  color: Colors.black.withOpacity(0.05),
-                                  blurRadius: 4,
-                                  offset: Offset(0, 2),
+                          return GestureDetector(
+                            onTap: () {
+                              // Future enhancement: Navigate to detailed stats
+                              Navigator.push(
+                                context,
+                                MaterialPageRoute(
+                                  builder: (context) => WebsitesScreen(),
                                 ),
-                              ],
-                            ),
-                            child: Column(
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              children: [
-                                Icon(
-                                  icon,
-                                  color: AppColors.primary,
-                                  size: screenWidth * 0.05,
-                                ),
-                                SizedBox(
-                                  height:
-                                      MediaQuery.of(context).size.height * 0.01,
-                                ),
-                                Text(
-                                  value,
-                                  style: TextStyle(
-                                    fontSize: screenWidth * 0.045,
-                                    fontWeight: FontWeight.bold,
-                                    color: AppColors.textPrimary,
+                              );
+                            },
+                            child: Container(
+                              constraints: BoxConstraints(
+                                minHeight:
+                                    MediaQuery.of(context).size.height * 0.12,
+                                maxWidth: screenWidth * 0.45,
+                              ),
+                              padding: EdgeInsets.all(
+                                MediaQuery.of(context).size.width * 0.035,
+                              ),
+                              decoration: BoxDecoration(
+                                color: Colors.white,
+                                borderRadius: BorderRadius.circular(10),
+                                border: Border.all(color: AppColors.border),
+                                boxShadow: [
+                                  BoxShadow(
+                                    color: Colors.black.withOpacity(0.05),
+                                    blurRadius: 4,
+                                    offset: Offset(0, 2),
                                   ),
-                                  overflow: TextOverflow.ellipsis,
-                                  textAlign: TextAlign.center,
-                                ),
-                                SizedBox(height: 5),
-                                Text(
-                                  label,
-                                  style: TextStyle(
-                                    fontSize: screenWidth * 0.03,
-                                    color: AppColors.textSecondary,
+                                ],
+                              ),
+                              child: Column(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  Icon(
+                                    icon,
+                                    color: AppColors.primary,
+                                    size: screenWidth * 0.05,
                                   ),
-                                  textAlign: TextAlign.center,
-                                  maxLines: 2,
-                                  overflow: TextOverflow.ellipsis,
-                                ),
-                              ],
+                                  SizedBox(
+                                    height:
+                                        MediaQuery.of(context).size.height *
+                                        0.01,
+                                  ),
+                                  Text(
+                                    value,
+                                    style: TextStyle(
+                                      fontSize: screenWidth * 0.045,
+                                      fontWeight: FontWeight.bold,
+                                      color: AppColors.textPrimary,
+                                    ),
+                                    overflow: TextOverflow.ellipsis,
+                                    textAlign: TextAlign.center,
+                                  ),
+                                  SizedBox(height: 5),
+                                  Text(
+                                    label,
+                                    style: TextStyle(
+                                      fontSize: screenWidth * 0.03,
+                                      color: AppColors.textSecondary,
+                                    ),
+                                    textAlign: TextAlign.center,
+                                    maxLines: 2,
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                ],
+                              ),
                             ),
                           );
                         }
@@ -957,7 +870,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
                               ),
                               buildStatCard(
                                 '₦$monthlySpending',
-                                'Monthly Spend',
+                                'Amount Spent',
                                 Icons.trending_up,
                               ),
                             ],
@@ -978,7 +891,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
                               Expanded(
                                 child: buildStatCard(
                                   '₦$monthlySpending',
-                                  'Monthly Spend',
+                                  'Amount Spent',
                                   Icons.trending_up,
                                 ),
                               ),

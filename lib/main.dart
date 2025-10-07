@@ -41,7 +41,7 @@ void main() async {
     await NotificationService().initialize();
     print('✅ NotificationService initialized successfully');
   } catch (e) {
-    print('❌ Error during initialization: $e');
+    print(' Error during initialization: $e');
   }
 
   // Run the app

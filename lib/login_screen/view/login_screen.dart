@@ -190,7 +190,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                           maxWidth: isLargeScreen ? 200 : screenWidth * 0.6,
                         ),
                         child: Image.asset(
-                          'assets/images/autobiz.png',
+                          'assets/launcher/autobiz.png',
                           scale: logoScale,
                         ),
                       ),

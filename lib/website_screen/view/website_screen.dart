@@ -1,6 +1,7 @@
 // ignore_for_file: unused_element, unnecessary_to_list_in_spreads, use_build_context_synchronously, sized_box_for_whitespace, no_leading_underscores_for_local_identifiers, deprecated_member_use
 
 import 'package:autobiz_app/const/app_colors.dart';
+import 'package:autobiz_app/dashboard_screen/view/dashboard_screen.dart';
 import 'package:autobiz_app/hosting_screen/view/hosting_screen.dart';
 import 'package:autobiz_app/utils/enums.dart';
 import 'package:autobiz_app/website_screen/buy_mtn_share_count/presentation/model/buy_mtn_share_count_request.dart';
@@ -129,7 +130,12 @@ class _WebsitesScreenState extends ConsumerState<WebsitesScreen> {
         elevation: 0,
         leading: IconButton(
           icon: Icon(Icons.arrow_back, color: AppColors.textPrimary),
-          onPressed: () => Navigator.pop(context),
+          onPressed: () {
+            Navigator.push(
+              context,
+              MaterialPageRoute(builder: (context) => const DashboardScreen()),
+            );
+          },
         ),
         title: Text(
           'Connected Websites',

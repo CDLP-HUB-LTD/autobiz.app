@@ -56,7 +56,7 @@ class GetHostingResponse {
 class HostingData {
   final List<HostingPlan>? hostingPlans;
   final DbSize? dbSize;
-  final int? bandwidth;
+  final num? bandwidth; // Changed from double? to num?
   final String? hosting;
   final Stats? stats;
 
@@ -71,13 +71,13 @@ class HostingData {
   HostingData copyWith({
     List<HostingPlan>? hostingPlans,
     DbSize? dbSize,
-    int? bandwidth,
+    num? bandwidth, // Changed from int? to num?
     String? hosting,
     Stats? stats,
   }) => HostingData(
     hostingPlans: hostingPlans ?? this.hostingPlans,
     dbSize: dbSize ?? this.dbSize,
-    bandwidth: bandwidth ?? this.bandwidth,
+    bandwidth: bandwidth ?? this.bandwidth, // Fixed casting issue
     hosting: hosting ?? this.hosting,
     stats: stats ?? this.stats,
   );
@@ -89,7 +89,7 @@ class HostingData {
             json["hosting_plans"]!.map((x) => HostingPlan.fromJson(x)),
           ),
     dbSize: json["db_size"] == null ? null : DbSize.fromJson(json["db_size"]),
-    bandwidth: json["bandwidth"],
+    bandwidth: json["bandwidth"], // Now accepts both int and double
     hosting: json["hosting"],
     stats: json["stats"] == null ? null : Stats.fromJson(json["stats"]),
   );

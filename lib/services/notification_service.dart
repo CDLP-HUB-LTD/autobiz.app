@@ -32,11 +32,11 @@ class NotificationService {
       _setupMessageHandlers();
 
       if (kDebugMode) {
-        print('✅ NotificationService initialized successfully');
+        print(' NotificationService initialized successfully');
       }
     } catch (e) {
       if (kDebugMode) {
-        print('❌ Error initializing NotificationService: $e');
+        print(' Error initializing NotificationService: $e');
       }
     }
   }
@@ -60,7 +60,7 @@ class NotificationService {
       }
     } catch (e) {
       if (kDebugMode) {
-        print('❌ Error requesting permissions: $e');
+        print(' Error requesting permissions: $e');
       }
     }
   }
@@ -95,7 +95,7 @@ class NotificationService {
       }
     } catch (e) {
       if (kDebugMode) {
-        print('❌ Error initializing local notifications: $e');
+        print(' Error initializing local notifications: $e');
       }
     }
   }
@@ -130,7 +130,7 @@ class NotificationService {
       }
     } catch (e) {
       if (kDebugMode) {
-        print('❌ Error handling notification tap: $e');
+        print(' Error handling notification tap: $e');
       }
     }
   }
@@ -149,7 +149,7 @@ class NotificationService {
       return _fcmToken;
     } catch (e) {
       if (kDebugMode) {
-        print('❌ Error getting FCM token: $e');
+        print(' Error getting FCM token: $e');
       }
       return null;
     }
@@ -168,7 +168,7 @@ class NotificationService {
         }
       } catch (e) {
         if (kDebugMode) {
-          print('❌ Error sending token to server: $e');
+          print(' Error sending token to server: $e');
         }
       }
     }
@@ -190,7 +190,7 @@ class NotificationService {
       _firebaseMessaging.onTokenRefresh.listen(_onTokenRefresh);
     } catch (e) {
       if (kDebugMode) {
-        print('❌ Error setting up message handlers: $e');
+        print(' Error setting up message handlers: $e');
       }
     }
   }
@@ -232,7 +232,7 @@ class NotificationService {
       }
     } catch (e) {
       if (kDebugMode) {
-        print('❌ Error handling initial message: $e');
+        print(' Error handling initial message: $e');
       }
     }
   }
@@ -284,7 +284,7 @@ class NotificationService {
       );
     } catch (e) {
       if (kDebugMode) {
-        print('❌ Error showing local notification: $e');
+        print('Error showing local notification: $e');
       }
     }
   }
@@ -310,7 +310,7 @@ class NotificationService {
       // You can implement actual navigation logic here
     } catch (e) {
       if (kDebugMode) {
-        print('❌ Error handling notification navigation: $e');
+        print(' Error handling notification navigation: $e');
       }
     }
   }
@@ -323,7 +323,7 @@ class NotificationService {
       return _fcmToken ?? await _firebaseMessaging.getToken();
     } catch (e) {
       if (kDebugMode) {
-        print('❌ Error getting token: $e');
+        print(' Error getting token: $e');
       }
       return null;
     }
@@ -338,7 +338,7 @@ class NotificationService {
       }
     } catch (e) {
       if (kDebugMode) {
-        print('❌ Error subscribing to topic $topic: $e');
+        print(' Error subscribing to topic $topic: $e');
       }
     }
   }
@@ -348,11 +348,11 @@ class NotificationService {
     try {
       await _firebaseMessaging.unsubscribeFromTopic(topic);
       if (kDebugMode) {
-        print('✅ Unsubscribed from topic: $topic');
+        print(' Unsubscribed from topic: $topic');
       }
     } catch (e) {
       if (kDebugMode) {
-        print('❌ Error unsubscribing from topic $topic: $e');
+        print(' Error unsubscribing from topic $topic: $e');
       }
     }
   }
@@ -383,7 +383,7 @@ class NotificationService {
       );
     } catch (e) {
       if (kDebugMode) {
-        print('❌ Error showing test notification: $e');
+        print(' Error showing test notification: $e');
       }
     }
   }
@@ -396,7 +396,7 @@ Future<void> _firebaseMessagingBackgroundHandler(RemoteMessage message) async {
   await Firebase.initializeApp();
 
   if (kDebugMode) {
-    print('🔔 Background message: ${message.notification?.title}');
+    print(' Background message: ${message.notification?.title}');
   }
 
   // Handle background message logic here if needed

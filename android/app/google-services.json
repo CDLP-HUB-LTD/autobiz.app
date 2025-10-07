@@ -7,6 +7,25 @@
   "client": [
     {
       "client_info": {
+        "mobilesdk_app_id": "1:336707535510:android:a403cb1a6dec1e74f938b7",
+        "android_client_info": {
+          "package_name": "com.cdlp.autobiz"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyD92Sv1pzNtj8gqxI0NpAh3y7OmCRK8YzQ"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    },
+    {
+      "client_info": {
         "mobilesdk_app_id": "1:336707535510:android:b8bfe10943ecdff0f938b7",
         "android_client_info": {
           "package_name": "com.example.autobiz_app"
