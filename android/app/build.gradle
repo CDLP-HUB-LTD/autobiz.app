@@ -1,0 +1,25 @@
+// Temporary build.gradle file for FlutterFire CLI
+plugins {
+    id "com.android.application"
+    // START: FlutterFire Configuration
+    id 'com.google.gms.google-services'
+    // END: FlutterFire Configuration
+    id "org.jetbrains.kotlin.android"
+}
+
+android {
+    namespace "com.cdlp.autobiz"
+    compileSdkVersion 34
+
+    defaultConfig {
+        applicationId "com.cdlp.autobiz"
+        minSdkVersion 21
+        targetSdkVersion 34
+        versionCode 1
+        versionName "1.0"
+    }
+}
+
+dependencies {
+    implementation "org.jetbrains.kotlin:kotlin-stdlib:1.9.0"
+}

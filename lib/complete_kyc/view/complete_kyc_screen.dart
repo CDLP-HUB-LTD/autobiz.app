@@ -23,7 +23,8 @@ class _CompleteKycScreenState extends ConsumerState<CompleteKycScreen> {
   final TextEditingController _idNumberController = TextEditingController();
   final TextEditingController _phoneController = TextEditingController();
 
-  String? _selectedVerificationMethod = 'bvn_or_nin'; // Keep constant for API
+  final String? _selectedVerificationMethod =
+      'bvn_or_nin'; // Keep constant for API
   String? _selectedIdType; // 'bvn' or 'nin' - for user selection
   DateTime? _selectedDate;
   bool _isLoading = false;

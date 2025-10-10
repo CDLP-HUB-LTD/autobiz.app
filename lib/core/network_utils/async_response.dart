@@ -63,7 +63,7 @@ class AsyncResponse<T> extends Equatable {
     }
 
     if (isError && (!hasValue || !skipError)) {
-      return error(this.e!, stackTrace!);
+      return error(e!, stackTrace!);
     }
 
     return data(requireValue);

@@ -1,0 +1,3 @@
+// Temporary settings.gradle for FlutterFire CLI compatibility
+rootProject.name = "autobiz.app"
+include(":app")
