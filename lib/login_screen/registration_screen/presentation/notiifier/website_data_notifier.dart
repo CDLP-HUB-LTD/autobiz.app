@@ -16,7 +16,10 @@ class WebsiteDataNotifier extends AutoDisposeNotifier<WebsiteDataState> {
   }
 
   Future<void> websiteData() async {
-    state = state.copyWith(websiteDataState: LoadState.loading);
+    state = state.copyWith(
+      websiteDataState: LoadState.loading,
+      errorMessage: '',
+    );
 
     final data = WebsiteDataRequest(
       process: "au_mobile_website",
@@ -24,16 +27,23 @@ class WebsiteDataNotifier extends AutoDisposeNotifier<WebsiteDataState> {
     );
     try {
       final value = await _websiteDataRepository.websiteData(data);
-      if (!value.status == true) throw Exception(value.data!.serverMessage);
+      if (!value.status) {
+        throw Exception(value.serverMessage ?? 'Unable to load configuration.');
+      }
+      if (value.data?.getWebsiteData == null) {
+        throw Exception('The server returned no website configuration.');
+      }
 
       state = state.copyWith(
-        websiteDataState: LoadState.idle,
+        websiteDataState: LoadState.success,
         websiteDataResponse: value.data,
       );
       // onSuccess(value.data?.serverMessage ?? '');
     } catch (e) {
-      // onError(e.toString());
-      state = state.copyWith(websiteDataState: LoadState.idle);
+      state = state.copyWith(
+        websiteDataState: LoadState.error,
+        errorMessage: e.toString().replaceFirst('Exception: ', ''),
+      );
     }
   }
 }

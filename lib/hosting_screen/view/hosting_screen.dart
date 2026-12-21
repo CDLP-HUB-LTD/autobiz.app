@@ -45,33 +45,20 @@ class _HostingScreenState extends ConsumerState<HostingScreen> {
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
-        backgroundColor: AppColors.background,
-        elevation: 0,
-        leading: IconButton(
-          icon: Icon(Icons.arrow_back, color: AppColors.textPrimary),
-          onPressed: () => Navigator.pop(context),
-        ),
         title: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(
-              'Hosting Management',
-              style: TextStyle(
-                color: AppColors.textPrimary,
-                fontWeight: FontWeight.bold,
-                fontSize: 18,
-              ),
-            ),
+            const Text('Hosting'),
             Text(
               widget.domain,
-              style: TextStyle(
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(
                 color: AppColors.textSecondary,
                 fontSize: 12,
-                fontWeight: FontWeight.normal,
               ),
             ),
           ],
         ),
-        centerTitle: true,
       ),
       body: hostingState.getHostingState.isLoading
           ? Center(

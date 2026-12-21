@@ -1,3 +1,5 @@
+import 'package:autobiz_app/core/widgets/top_snack_bar.dart';
+import 'package:autobiz_app/data/local_data_storage.dart';
 // Simplified Reset Password Screen - Only handles password setting
 // ignore_for_file: deprecated_member_use, avoid_print
 
@@ -111,49 +113,35 @@ class _ResetPasswordScreenState extends ConsumerState<ResetPasswordScreen>
         process: "au_mobile_auth",
       );
 
-      print('Reset Password Request:');
-      print('Email: ${request.email}');
-      print('OTP: ${request.otpCode}');
-      print('Password Length: ${request.newPassword.length}');
-
       await ref
           .read(resetPasswordNotifierProvider.notifier)
           .resetPassword(
             data: request,
-            onSuccess: (response) {
-              if (mounted) {
-                _showSnackBar(
-                  'Password reset successfully!',
-                  Colors.green,
-                  Icons.check_circle,
-                );
-
-                Future.delayed(const Duration(milliseconds: 2000), () {
-                  if (mounted) {
-                    Navigator.pushAndRemoveUntil(
-                      context,
-                      MaterialPageRoute(
-                        builder: (context) => const LoginScreen(),
-                      ),
-                      (route) => false,
-                    );
-                  }
-                });
-              }
+            onSuccess: (_) async {
+              if (!mounted) return;
+              final storage = ref.read(localStorageProvider);
+              await storage.clearBiometricLogin().catchError((Object _) {});
+              await storage.clearSession().catchError((Object _) {});
+              if (!mounted) return;
+              _showSnackBar(
+                'Password reset successfully. Sign in with your new password.',
+                true,
+              );
+              Navigator.pushAndRemoveUntil(
+                context,
+                MaterialPageRoute<void>(builder: (_) => const LoginScreen()),
+                (_) => false,
+              );
             },
             onError: (error) {
               if (mounted) {
-                _showSnackBar(error, Colors.red, Icons.error);
+                _showSnackBar(error, false);
               }
             },
           );
     } catch (error) {
       if (mounted) {
-        _showSnackBar(
-          'Failed to reset password. Please try again.',
-          Colors.red,
-          Icons.error,
-        );
+        _showSnackBar('Failed to reset password. Please try again.', false);
       }
     } finally {
       if (mounted) {
@@ -162,15 +150,19 @@ class _ResetPasswordScreenState extends ConsumerState<ResetPasswordScreen>
     }
   }
 
-  void _showSnackBar(String message, Color color, IconData icon) {
+  void _showSnackBar(String message, bool isSuccess) {
     if (!mounted) return;
 
-    ScaffoldMessenger.of(context).hideCurrentSnackBar();
-    ScaffoldMessenger.of(context).showSnackBar(
+    showTopSnackBar(
+      context,
       SnackBar(
         content: Row(
           children: [
-            Icon(icon, color: Colors.white, size: 20),
+            Icon(
+              isSuccess ? Icons.check_circle : Icons.error,
+              color: Colors.white,
+              size: 20,
+            ),
             const SizedBox(width: 12),
             Expanded(
               child: Text(
@@ -183,11 +175,10 @@ class _ResetPasswordScreenState extends ConsumerState<ResetPasswordScreen>
             ),
           ],
         ),
-        backgroundColor: color,
-        behavior: SnackBarBehavior.floating,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
         duration: const Duration(seconds: 4),
       ),
+      isSuccess: isSuccess,
     );
   }
 
@@ -275,32 +266,13 @@ class _ResetPasswordScreenState extends ConsumerState<ResetPasswordScreen>
 
   @override
   Widget build(BuildContext context) {
+    ref.watch(resetPasswordNotifierProvider);
     final size = MediaQuery.of(context).size;
     final padding = size.width * 0.05;
 
     return Scaffold(
       backgroundColor: AppColors.background,
-      appBar: AppBar(
-        backgroundColor: AppColors.background,
-        elevation: 0,
-        leading: IconButton(
-          icon: Icon(
-            Icons.arrow_back,
-            color: AppColors.textPrimary,
-            size: size.width * 0.06,
-          ),
-          onPressed: () => Navigator.pop(context),
-        ),
-        title: Text(
-          'Create New Password',
-          style: TextStyle(
-            color: AppColors.textPrimary,
-            fontWeight: FontWeight.bold,
-            fontSize: size.width * 0.05,
-          ),
-        ),
-        centerTitle: true,
-      ),
+      appBar: AppBar(title: const Text('Create New Password')),
       body: SafeArea(
         child: FadeTransition(
           opacity: _fadeAnimation,

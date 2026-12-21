@@ -5,17 +5,17 @@ import 'package:autobiz_app/utils/enums.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 class GetHistoryNotifier extends AutoDisposeNotifier<GetHistoryState> {
-  GetHistoryNotifier();
-
-  late final GetHistoryRepository _getHistoryRepository;
+  var _latestRequest = 0;
 
   @override
   GetHistoryState build() {
-    _getHistoryRepository = ref.read(getHistoryRepositoryProvider);
+    ref.onDispose(() => _latestRequest++);
     return GetHistoryState.initial();
   }
 
-  Future<void> getHistory({required dynamic filterData}) async {
+  Future<void> getHistory({required FilterData filterData}) async {
+    final request = ++_latestRequest;
+    final repository = ref.read(getHistoryRepositoryProvider);
     state = state.copyWith(getHistoryState: LoadState.loading);
 
     final data = GetHistoryRequest(
@@ -26,8 +26,9 @@ class GetHistoryNotifier extends AutoDisposeNotifier<GetHistoryState> {
       filterData: filterData,
     );
     try {
-      final value = await _getHistoryRepository.getHistory(data);
-      if (!value.status == true) throw Exception(value.data!.serverMessage);
+      final value = await repository.getHistory(data);
+      if (request != _latestRequest) return;
+      if (!value.status) throw StateError('Could not load transactions.');
 
       state = state.copyWith(
         getHistoryState: LoadState.idle,
@@ -36,12 +37,19 @@ class GetHistoryNotifier extends AutoDisposeNotifier<GetHistoryState> {
       // onSuccess(value.data?.serverMessage ?? '');
     } catch (e) {
       // onError(e.toString());
-      state = state.copyWith(getHistoryState: LoadState.idle);
+      if (request == _latestRequest) {
+        state = state.copyWith(getHistoryState: LoadState.error);
+      }
     }
   }
 }
 
 final getHistoryNotifierProvider =
+    NotifierProvider.autoDispose<GetHistoryNotifier, GetHistoryState>(
+      GetHistoryNotifier.new,
+    );
+
+final activityHistoryNotifierProvider =
     NotifierProvider.autoDispose<GetHistoryNotifier, GetHistoryState>(
       GetHistoryNotifier.new,
     );

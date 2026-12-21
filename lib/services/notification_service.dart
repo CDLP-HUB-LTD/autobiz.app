@@ -10,7 +10,7 @@ class NotificationService {
   factory NotificationService() => _instance;
   NotificationService._internal();
 
-  final FirebaseMessaging _firebaseMessaging = FirebaseMessaging.instance;
+  FirebaseMessaging get _firebaseMessaging => FirebaseMessaging.instance;
   final FlutterLocalNotificationsPlugin _localNotifications =
       FlutterLocalNotificationsPlugin();
 
@@ -319,6 +319,7 @@ class NotificationService {
 
   // Get current FCM token
   Future<String?> getToken() async {
+    if (Firebase.apps.isEmpty) return null;
     try {
       return _fcmToken ?? await _firebaseMessaging.getToken();
     } catch (e) {

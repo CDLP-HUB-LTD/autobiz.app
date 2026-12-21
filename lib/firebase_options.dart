@@ -26,7 +26,7 @@ class DefaultFirebaseOptions {
       case TargetPlatform.android:
         return android;
       case TargetPlatform.iOS:
-        return ios;
+      // return ios;
       case TargetPlatform.macOS:
         throw UnsupportedError(
           'DefaultFirebaseOptions have not been configured for macos - '
@@ -50,19 +50,19 @@ class DefaultFirebaseOptions {
   }
 
   static const FirebaseOptions android = FirebaseOptions(
-    apiKey: 'AIzaSyD92Sv1pzNtj8gqxI0NpAh3y7OmCRK8YzQ',
-    appId: '1:336707535510:android:a403cb1a6dec1e74f938b7',
-    messagingSenderId: '336707535510',
-    projectId: 'autobiz-app',
-    storageBucket: 'autobiz-app.firebasestorage.app',
+    apiKey: 'AIzaSyC4agRb6s0phruASMRTUVPupwSpz-BEG6M',
+    appId: '1:104075369398:android:d0859c9c08bffc0241ff17',
+    messagingSenderId: '104075369398',
+    projectId: 'autobizapp-2eec3',
+    storageBucket: 'autobizapp-2eec3.firebasestorage.app',
   );
 
-  static const FirebaseOptions ios = FirebaseOptions(
-    apiKey: 'AIzaSyA7uqPrMJhRXFD0RDWE0-f9gG_GmU1TQkc',
-    appId: '1:336707535510:ios:7f379208db62ea87f938b7',
-    messagingSenderId: '336707535510',
-    projectId: 'autobiz-app',
-    storageBucket: 'autobiz-app.firebasestorage.app',
-    iosBundleId: 'com.example.autobizApp',
-  );
+  // static const FirebaseOptions ios = FirebaseOptions(
+  //   apiKey: 'AIzaSyA7uqPrMJhRXFD0RDWE0-f9gG_GmU1TQkc',
+  //   appId: '1:336707535510:ios:7f379208db62ea87f938b7',
+  //   messagingSenderId: '336707535510',
+  //   projectId: 'autobiz-app',
+  //   storageBucket: 'autobiz-app.firebasestorage.app',
+  //   iosBundleId: 'com.cdlp.autobizApp',
+  // );
 }

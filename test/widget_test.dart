@@ -1,30 +1,143 @@
-// This is a basic Flutter widget test.
-//
-// To perform an interaction with a widget in your test, use the WidgetTester
-// utility in the flutter_test package. For example, you can send tap and scroll
-// gestures. You can also use WidgetTester to find child widgets in the widget
-// tree, read text, and verify that the values of widget properties are correct.
-
+import 'package:autobiz_app/const/app_theme.dart';
+import 'package:autobiz_app/dashboard_screen/view/workspace_screen.dart';
+import 'package:autobiz_app/data/api_client.dart';
+import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:autobiz_app/login_screen/view/login_screen.dart';
+import 'package:autobiz_app/main.dart';
+import 'package:autobiz_app/services/notification_service.dart';
+import 'package:autobiz_app/website_screen/presentation/model/public_website_request.dart';
+import 'package:autobiz_app/website_screen/presentation/notifier/public_website_notifier.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:autobiz_app/main.dart';
-
 void main() {
-  testWidgets('Counter increments smoke test', (WidgetTester tester) async {
-    // Build our app and trigger a frame.
-    await tester.pumpWidget(const MyApp());
-
-    // Verify that our counter starts at 0.
-    expect(find.text('0'), findsOneWidget);
-    expect(find.text('1'), findsNothing);
-
-    // Tap the '+' icon and trigger a frame.
-    await tester.tap(find.byIcon(Icons.add));
-    await tester.pump();
-
-    // Verify that our counter has incremented.
-    expect(find.text('0'), findsNothing);
-    expect(find.text('1'), findsOneWidget);
+  test('push token is optional without a default Firebase app', () async {
+    expect(await NotificationService().getToken(), isNull);
   });
+
+  testWidgets('Autobiz starts on the sign-in screen inside Riverpod', (
+    tester,
+  ) async {
+    await tester.pumpWidget(const ProviderScope(child: MyApp()));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(LoginScreen), findsOneWidget);
+    expect(find.text('Sign In'), findsOneWidget);
+  });
+
+  testWidgets('The workspace keeps its navigation while changing sections', (
+    tester,
+  ) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(360, 800);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    addTearDown(tester.view.resetPhysicalSize);
+    SharedPreferences.setMockInitialValues({});
+    final dio = Dio(BaseOptions(baseUrl: 'https://example.invalid'));
+    addTearDown(dio.close);
+    dio.interceptors.add(
+      InterceptorsWrapper(
+        onRequest: (request, handler) {
+          final cmd = (request.data as Map)['cmd'];
+          final data = switch (cmd) {
+            'get_connected_website' => [
+              {
+                'id': 1,
+                'domain_name': 'First site',
+                'domain_url': 'first.example',
+                'status': 'active',
+              },
+              {
+                'id': 2,
+                'domain_name': 'Second site',
+                'domain_url': 'second.example',
+                'status': 'active',
+              },
+            ],
+            'refresh_data' => {'wallet_balance': '12345.50'},
+            'get_campaign' => <String, Object?>{},
+            'list_tickets' => {'tickets': []},
+            _ => [],
+          };
+          handler.resolve(
+            Response(
+              requestOptions: request,
+              statusCode: 200,
+              data: {'status': true, 'data': data, 'server_message': 'OK'},
+            ),
+          );
+        },
+      ),
+    );
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [apiDioProvider.overrideWithValue(dio)],
+        child: MaterialApp(
+          theme: buildAutobizTheme(),
+          home: const WorkspaceScreen(),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('₦12,345.50'), findsOneWidget);
+    final nav = find.byType(NavigationBar);
+
+    Future<void> openTab(String tab) async {
+      await tester.tap(find.descendant(of: nav, matching: find.text(tab)));
+      await tester.pumpAndSettle();
+    }
+
+    await openTab('Sites');
+    expect(find.text('First site'), findsOneWidget);
+    await openTab('Market');
+    expect(find.text('Choose a website'), findsOneWidget);
+    await openTab('Activity');
+    expect(find.text('Transactions'), findsOneWidget);
+    await openTab('Support');
+    expect(find.text('Support Tickets'), findsOneWidget);
+    await openTab('Home');
+    expect(find.text('₦12,345.50'), findsOneWidget);
+    expect(nav, findsOneWidget);
+  });
+
+  testWidgets(
+    'Website information is reachable from sign-in and drills down by location',
+    (tester) async {
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            publicWebsiteProvider.overrideWith(
+              (ref, request) async => switch (request.command) {
+                PublicWebsiteCommand.countries => [
+                  {'country_id': '160', 'country_name': 'Nigeria'},
+                ],
+                PublicWebsiteCommand.states => [
+                  {'id': '2647', 'name': 'Abia'},
+                ],
+                PublicWebsiteCommand.cities => [
+                  {'id': '30691', 'name': 'Aba'},
+                ],
+                _ => null,
+              },
+            ),
+          ],
+          child: const MyApp(),
+        ),
+      );
+      await tester.pumpAndSettle();
+      final info = find.text('Website information');
+      await tester.ensureVisible(info);
+      await tester.tap(info);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Countries, states and cities'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Nigeria'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Abia'));
+      await tester.pumpAndSettle();
+      expect(find.text('Aba'), findsOneWidget);
+    },
+  );
 }

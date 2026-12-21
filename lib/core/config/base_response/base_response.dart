@@ -53,6 +53,5 @@ class BaseResponse<T> {
 }
 
 
-//retrofit - for network request
 //json_serializable - for json serialization
 //json annotation - for json serialization

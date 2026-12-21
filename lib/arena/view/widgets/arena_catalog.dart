@@ -1,0 +1,613 @@
+part of '../arena_screen.dart';
+
+class _Catalog {
+  const _Catalog(
+    this.label,
+    this.command, {
+    this.process = arena,
+    this.search,
+    this.filter,
+    this.defaultFilter = '',
+    this.options = const {},
+    this.cursor = false,
+    this.itemType,
+    this.localSearch = false,
+  });
+
+  final String label;
+  final String command;
+  final String process;
+  final String? search;
+  final String? filter;
+  final String defaultFilter;
+  final Map<String, String> options;
+  final bool cursor;
+  final String? itemType;
+  final bool localSearch;
+}
+
+class _FeatureCatalog extends _Catalog {
+  const _FeatureCatalog(String label, String filter)
+    : super(
+        label,
+        'get_features',
+        search: 'search',
+        filter: 'filter',
+        defaultFilter: filter,
+        itemType: 'feature',
+      );
+}
+
+const _catalogs = <String, List<_Catalog>>{
+  'features': [
+    _FeatureCatalog('Available Paid', 'paid'),
+    _FeatureCatalog('Available Free', 'free'),
+    _Catalog(
+      'Owned',
+      'get_owned_features',
+      search: 'feature_name',
+      filter: 'filter_status',
+      options: {'': 'All', 'active': 'Active', 'disabled': 'Disabled'},
+    ),
+    _FeatureCatalog('All Features', 'all'),
+    _FeatureCatalog('Free Trials', 'free_trial'),
+    _FeatureCatalog('Coming Soon', 'coming_soon'),
+    _FeatureCatalog('With Videos', 'with_videos'),
+  ],
+  'feature_trials': [
+    _Catalog('Available', 'get_trial_options'),
+    _Catalog(
+      'Trial history',
+      'get_trial_history',
+      search: 'feature_code',
+      filter: 'status',
+      options: {
+        '': 'All',
+        'activating': 'Activating',
+        'active': 'Active',
+        'expired': 'Expired',
+        'converting': 'Converting',
+        'converted': 'Converted',
+      },
+    ),
+  ],
+  'vendors': [
+    _Catalog('Available', 'get_vendors', search: 'search', itemType: 'vendor'),
+    _Catalog('Owned', 'get_owned_vendors'),
+  ],
+  'mobile_apps': [
+    _Catalog(
+      'Available Apps',
+      'get_mobile_apps',
+      itemType: 'mobile_app',
+      localSearch: true,
+    ),
+    _Catalog('Owned Apps', 'get_owned_mobile_apps', localSearch: true),
+  ],
+  'pay_small_small': [
+    _Catalog(
+      'Plans',
+      'get_installment_plans',
+      filter: 'status',
+      options: {
+        '': 'All',
+        'pending': 'Pending',
+        'active': 'Active',
+        'suspended': 'Suspended',
+        'completed': 'Completed',
+        'cancelled': 'Cancelled',
+      },
+    ),
+  ],
+  'purchase_history': [
+    _Catalog(
+      'History',
+      'get_purchase_history',
+      search: 'name',
+      filter: 'purchase_type',
+      options: {'': 'All', 'paid': 'Paid', 'free': 'Free'},
+      cursor: true,
+    ),
+  ],
+  'deals_bundles': [
+    _Catalog('Deals', 'get_deals', process: arenaDeals),
+    _Catalog('Bundles', 'get_bundles', process: arenaDeals),
+    _Catalog(
+      'Owned offers',
+      'get_owned_offers',
+      process: arenaDeals,
+      search: 'search',
+      cursor: true,
+    ),
+    _Catalog(
+      'Request a custom bundle',
+      'get_bundle_request_catalog',
+      process: arenaDeals,
+    ),
+    _Catalog('My requests', 'get_bundle_requests', process: arenaDeals),
+  ],
+  'book_session': [
+    _Catalog('Support plan', 'get_overview', process: arenaBooking),
+    _Catalog('New request', 'get_overview', process: arenaBooking),
+    _Catalog('My bookings', 'get_my_bookings', process: arenaBooking),
+  ],
+  'hosting': [_Catalog('Hosting', 'get_hosting')],
+  'deployment_maintenance': [_Catalog('Plans', 'get_deployment_plans')],
+};
+
+String _firstText(Iterable<Object?> values) => values
+    .map(arenaText)
+    .firstWhere((text) => text.isNotEmpty, orElse: () => '');
+
+String _rowName(ArenaData row) => _firstText([
+  row['name'],
+  row['item_name'],
+  row['feature_name'],
+  row['vendor_name'],
+  row['app_name'],
+  row['bundle_name'],
+  row['subject'],
+  row['label'],
+  row['title'],
+  row['item_code'],
+  row['feature_code'],
+  row['code'],
+]);
+
+Uri? _catalogVideoUri(ArenaData row) {
+  final uri = Uri.tryParse(arenaText(row['video_link']));
+  return uri != null &&
+          (uri.scheme == 'https' || uri.scheme == 'http') &&
+          uri.host.isNotEmpty
+      ? uri
+      : null;
+}
+
+extension _ArenaCatalogActions on _ArenaSectionState {
+  Widget _catalogTile(ArenaData row) {
+    final name = _rowName(row);
+    final command = _catalog!.command;
+    final amount =
+        row['amount_to_pay'] ??
+        row['price'] ??
+        row['amount'] ??
+        row['amount_paid'];
+    final video = _catalogVideoUri(row);
+    final description = _firstText([row['description'], row['version_info']]);
+    final status = _firstText([
+      row['status'],
+      row['trial_status'],
+      row['type'],
+    ]);
+    if (command == 'get_installment_plans') {
+      return _installmentCard(_InstallmentPlan(row, itemName: name));
+    }
+    final attachedPlan = arenaMap(row['installment_plan']);
+    final plan = attachedPlan.isEmpty
+        ? null
+        : _InstallmentPlan(attachedPlan, itemName: name);
+    final actions = <Widget>[];
+    final compact = _usesCompactProductCard(_catalog?.itemType);
+    void action(
+      String label,
+      Future<void> Function() handler, {
+      bool primary = false,
+      bool outlined = false,
+    }) {
+      final onPressed = _busy ? null : () => _run(handler);
+      final child = Text(label);
+      actions.add(
+        primary
+            ? FilledButton(
+                style: compact
+                    ? _arenaButtonStyle.merge(autobizCompactActionStyle)
+                    : _arenaButtonStyle,
+                onPressed: onPressed,
+                child: child,
+              )
+            : outlined
+            ? OutlinedButton(
+                style: compact ? autobizCompactActionStyle : null,
+                onPressed: onPressed,
+                child: child,
+              )
+            : TextButton(onPressed: onPressed, child: child),
+      );
+    }
+
+    final isFreeTrials =
+        command == 'get_features' && _catalog?.defaultFilter == 'free_trial';
+    final trial = arenaMap(row['trial']);
+    final canStartTrial = switch (command) {
+      'get_trial_options' =>
+        _enabled(row['enabled']) && arenaText(row['trial_status']).isEmpty,
+      'get_features' when isFreeTrials =>
+        _enabled(trial['available']) &&
+            arenaText(trial['status']).isEmpty &&
+            row['already_owned'] != true,
+      _ => false,
+    };
+    final featureId = int.tryParse(arenaText(row['id']));
+    if (canStartTrial && featureId != null && featureId > 0) {
+      action('Start trial', () async {
+        final days = trial['days'] ?? row['trial_days'] ?? row['days'];
+        if (await _confirm(
+          'Start trial',
+          '$name for ${widget.domain}${days == null ? '' : '\n$days days'}',
+        )) {
+          await _submit('start_trial', fields: {'feature_id': featureId});
+        }
+      }, primary: isFreeTrials);
+    }
+
+    final canBuy =
+        !isFreeTrials &&
+        plan?.isRunning != true &&
+        row['is_available'] != false &&
+        row['already_owned'] != true &&
+        arenaText(row['item_code']).isNotEmpty;
+    final canPayInInstallments =
+        canBuy && row['installment_eligible'] == true && attachedPlan.isEmpty;
+    final isFree = row['is_free'] == true;
+    if (_catalog?.itemType case final type?) {
+      if (canBuy) {
+        action(
+          isFree ? 'Activate' : 'Buy now',
+          () => _buyItem(row, type),
+          primary: true,
+        );
+        if (canPayInInstallments) {
+          action(
+            'Pay Small-Small',
+            () => _buyItem(row, type, installment: true),
+            outlined: true,
+          );
+        }
+      }
+    }
+    if (command == 'get_owned_features' &&
+        row['can_toggle'] == true &&
+        row['is_enabled'] is bool &&
+        arenaText(row['feature_code']).isNotEmpty) {
+      final enabled = row['is_enabled'] == true;
+      action(enabled ? 'Disable' : 'Enable', () async {
+        if (await _confirm(
+          enabled ? 'Disable feature' : 'Enable feature',
+          name,
+        )) {
+          await _submit(
+            'toggle_feature',
+            fields: {
+              'feature_code': row['feature_code'],
+              'enabled': enabled ? '0' : '1',
+            },
+          );
+        }
+      });
+    }
+    if (command == 'get_deals' &&
+        row['already_owned'] != true &&
+        row['item_type'] != null &&
+        row['item_code'] != null &&
+        arenaNumber(row['amount_to_pay']) != null) {
+      action('Buy deal', () => _buyOffer(row, bundle: false));
+    }
+    if (command == 'get_bundles' &&
+        row['purchasable'] == true &&
+        row['bundle_code'] != null &&
+        arenaNumber(row['price']) != null) {
+      action('Buy bundle', () => _buyOffer(row, bundle: true));
+    }
+    if (command == 'get_my_bookings' && row['id'] != null) {
+      action('View booking', () => _bookingDetail(row['id']));
+    }
+    if (command == 'get_bundle_requests' && row['id'] != null) {
+      action('View request', () => _bundleHistory(row['id']));
+    }
+
+    final details = <String>[
+      if (status.isNotEmpty) status,
+      if (command == 'get_features' && row['is_available'] == false)
+        'Coming soon',
+      if (command == 'get_owned_features' && row['is_enabled'] is bool)
+        row['is_enabled'] == true ? 'Enabled' : 'Disabled',
+      if (amount != null) _money(amount),
+      if (command == 'get_purchase_history') ...[
+        arenaText(row['source_label']),
+        'Balance before: ${_money(row['balance_before'])} · After: ${_money(row['balance_after'])}',
+      ],
+      for (final field in [
+        'purchased_at',
+        'current_period_due_date',
+        'end_date',
+        'expires_at',
+        'blocked_reason',
+        'scheduled_at',
+        'preferred_date',
+        'sla_state',
+      ])
+        if (arenaText(row[field]).isNotEmpty) arenaText(row[field]),
+      for (final field in ['gifts', 'items'])
+        if (arenaRows(row[field]).isNotEmpty)
+          'Includes ${arenaRows(row[field]).map(_rowName).where((name) => name.isNotEmpty).join(', ')}',
+    ].where((value) => value.isNotEmpty).toList();
+
+    final title = name.isEmpty ? _catalog!.label : name;
+    final hasDetails =
+        description.isNotEmpty || video != null || command == 'get_mobile_apps';
+    if (hasDetails) {
+      actions.insert(
+        0,
+        TextButton.icon(
+          style: compact ? autobizCompactActionStyle : null,
+          onPressed: _busy
+              ? null
+              : () => _showProductDetails(title, description, row, video),
+          icon: compact ? null : const Icon(Icons.info_outline, size: 18),
+          label: const Text('View details'),
+        ),
+      );
+    }
+
+    if (plan != null && plan.isRunning) {
+      return _installmentCard(plan, itemActions: actions);
+    }
+    if (_catalog?.itemType case final type?) {
+      return _productCard(
+        title: title,
+        type: type,
+        availability: row['already_owned'] == true
+            ? 'Owned'
+            : row['is_available'] == false
+            ? 'Coming soon'
+            : isFreeTrials
+            ? _firstText([
+                trial['status'],
+                if (canStartTrial && featureId != null && featureId > 0)
+                  'Free trial available'
+                else
+                  'Trial unavailable',
+              ])
+            : isFree
+            ? 'Free'
+            : 'Available',
+        amount: isFreeTrials ? null : amount,
+        originalAmount: row['original_price'],
+        recommended: row['is_recommended'] == true,
+        upgrade: row['is_upgrade'] == true,
+        alignActionsRight:
+            actions.length == 3 &&
+            hasDetails &&
+            canPayInInstallments &&
+            !isFree,
+        actions: actions,
+      );
+    }
+    return _panel(title, details, actions);
+  }
+
+  Future<void> _showProductDetails(
+    String title,
+    String description,
+    ArenaData row,
+    Uri? video,
+  ) {
+    final version = arenaText(row['version_name']);
+    final platform = arenaText(row['platform']);
+    return showDialog<void>(
+      context: context,
+      builder: (context) => Dialog(
+        constraints: const BoxConstraints(maxWidth: 640),
+        insetPadding: const EdgeInsets.all(24),
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      title,
+                      style: _headingStyle.copyWith(fontSize: 22),
+                    ),
+                  ),
+                  IconButton(
+                    tooltip: 'Close details',
+                    onPressed: () => Navigator.of(context).pop(),
+                    icon: const Icon(Icons.close),
+                  ),
+                ],
+              ),
+              if (version.isNotEmpty || platform.isNotEmpty)
+                Padding(
+                  padding: const EdgeInsets.only(top: 8),
+                  child: Text(
+                    [
+                      platform,
+                      version,
+                    ].where((text) => text.isNotEmpty).join(' · '),
+                    style: _detailStyle,
+                  ),
+                ),
+              if (description.isNotEmpty)
+                Padding(
+                  padding: const EdgeInsets.only(top: 16),
+                  child: _ArenaDescription(description),
+                ),
+              for (final price in arenaRows(row['price_breakdown']))
+                if (_rowName(price).isNotEmpty)
+                  ListTile(
+                    contentPadding: EdgeInsets.zero,
+                    title: Text(_rowName(price)),
+                    trailing: Text(_money(price['price'] ?? price['amount'])),
+                  ),
+              if (video != null) ...[
+                const SizedBox(height: 12),
+                Align(
+                  alignment: AlignmentDirectional.centerStart,
+                  child: TextButton.icon(
+                    onPressed: () => Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) =>
+                            ArenaVideoScreen(title: title, video: video),
+                      ),
+                    ),
+                    icon: const Icon(Icons.play_circle_outline),
+                    label: const Text('Watch video'),
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Future<void> _buyItem(
+    ArenaData item,
+    String type, {
+    bool installment = false,
+  }) async {
+    final fields = <String, dynamic>{
+      'item_type': type,
+      'item_code': item['item_code'],
+    };
+    Future<ArenaData> getQuote(String coupon) async => (await _call(
+      'get_quote',
+      fields: {...fields, 'coupon_code': coupon},
+    )).data;
+
+    final ArenaData quote;
+    if (installment) {
+      quote = await getQuote('');
+    } else {
+      final review = await showDialog<_PurchaseReviewResult>(
+        context: context,
+        builder: (_) => _ArenaPurchaseReview(
+          item: item,
+          domain: widget.domain,
+          type: type,
+          summary: _walletSummary,
+          getQuote: getQuote,
+        ),
+      );
+      if (review == null || !mounted) return;
+      if (review.installment) {
+        await _startInstallment(item, fields, review.quote);
+        return;
+      }
+      quote = review.quote;
+    }
+    if (!mounted) return;
+    if (installment) {
+      await _startInstallment(item, fields, quote);
+      return;
+    }
+
+    final total = _checkoutTotal(quote, 'total_amount');
+    final expected = _purchaseExpectedAmount(item, quote);
+    if (expected == null || expected < 0) {
+      throw const ArenaException('The quote is missing a price.');
+    }
+    final coupon = arenaText(arenaMap(quote['coupon'])['code']);
+    if (!await _confirm(
+      total == 0 ? 'Activate feature' : 'Confirm purchase',
+      '${_rowName(item)}\nWallet charge including VAT: ${_money(total)}'
+      '${coupon.isEmpty ? '' : '\nCoupon: $coupon'}',
+      label: total == 0 ? 'Activate' : 'Pay',
+    )) {
+      return;
+    }
+    await _submit(
+      'purchase_item',
+      fields: {...fields, 'expected_amount': expected, 'coupon_code': coupon},
+    );
+  }
+
+  Future<void> _startInstallment(
+    ArenaData item,
+    ArenaData fields,
+    ArenaData quote,
+  ) async {
+    final offer = _InstallmentOffer.fromQuote(quote, _walletSummary);
+    if (offer == null) {
+      _notice('Pay Small-Small is unavailable for this item.');
+      return;
+    }
+    final payment = await showDialog<num>(
+      context: context,
+      builder: (_) => _ArenaInstallmentReview(
+        itemName: _rowName(item),
+        domain: widget.domain,
+        offer: offer,
+        itemType: arenaText(fields['item_type']),
+      ),
+    );
+    if (payment == null || !mounted) return;
+    await _submit(
+      'start_installment_plan',
+      fields: {...fields, 'first_payment_amount': payment},
+    );
+  }
+
+  Future<void> _buyOffer(ArenaData item, {required bool bundle}) async {
+    final total = arenaNumber(item[bundle ? 'price' : 'amount_to_pay'])!;
+    if (!await _confirm(
+      bundle ? 'Confirm bundle purchase' : 'Confirm deal purchase',
+      '${_rowName(item)}\nWallet charge: ${_money(total)}',
+      label: 'Pay',
+    )) {
+      return;
+    }
+    await _submit(
+      bundle ? 'purchase_bundle' : 'purchase_deal',
+      fields: {
+        if (bundle)
+          'bundle_code': item['bundle_code']
+        else ...{
+          'item_type': item['item_type'],
+          'item_code': item['item_code'],
+        },
+        'expected_total': total,
+      },
+    );
+  }
+}
+
+num _vat(num amount, ArenaData data) {
+  final percentage = arenaNumber(data['vat_percentage']) ?? 0;
+  return data['vat_status'] == 'on' ? (amount * percentage).round() / 100 : 0;
+}
+
+Widget _panel(
+  String title,
+  List<String> details, [
+  List<Widget> actions = const [],
+]) => _arenaCard(
+  Padding(
+    padding: const EdgeInsets.fromLTRB(16, 14, 16, 10),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(title, style: _headingStyle),
+        for (final detail in details)
+          Padding(
+            padding: const EdgeInsets.only(top: 4),
+            child: _ArenaDescription(detail),
+          ),
+        if (actions.isNotEmpty) ...[
+          _arenaActionGap,
+          Wrap(
+            spacing: 12,
+            runSpacing: 10,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: actions,
+          ),
+        ],
+      ],
+    ),
+  ),
+);

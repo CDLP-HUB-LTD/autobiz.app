@@ -39,7 +39,9 @@ class DeployFrontendResponse {
       DeployFrontendResponse(
         serverMessage: json["server_message"],
         status: json["status"],
-        frontendData: json["data"] == null ? null : Data.fromJson(json["data"]),
+        frontendData: json["data"] is Map<String, dynamic>
+            ? Data.fromJson(json["data"])
+            : null,
         dataResult: json["data_result"] == null
             ? []
             : List<dynamic>.from(json["data_result"]!.map((x) => x)),

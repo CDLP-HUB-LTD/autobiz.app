@@ -49,8 +49,8 @@ class FilterData {
   final String process;
   final String startDate;
   final String endDate;
-  final int amountMin;
-  final int amountMax;
+  final num? amountMin;
+  final num? amountMax;
 
   FilterData({
     required this.process,
@@ -64,8 +64,8 @@ class FilterData {
     String? process,
     String? startDate,
     String? endDate,
-    int? amountMin,
-    int? amountMax,
+    num? amountMin,
+    num? amountMax,
   }) => FilterData(
     process: process ?? this.process,
     startDate: startDate ?? this.startDate,

@@ -1,5 +1,6 @@
 # Uncomment this line to define a global platform for your project
-platform :ios, '15.0'  # or whatever your minimum is
+platform :ios, '15.0'
+
 # CocoaPods analytics sends network stats synchronously affecting flutter build latency.
 ENV['COCOAPODS_DISABLE_STATS'] = 'true'
 
@@ -38,42 +39,5 @@ end
 post_install do |installer|
   installer.pods_project.targets.each do |target|
     flutter_additional_ios_build_settings(target)
-    
-    target.build_configurations.each do |config|
-      config.build_settings['IPHONEOS_DEPLOYMENT_TARGET'] = '13.0'
-      
-      # Completely remove -G flag from all C/C++ flags
-      ['OTHER_CFLAGS', 'OTHER_CPLUSPLUSFLAGS', 'WARNING_CFLAGS'].each do |flag_name|
-        if config.build_settings[flag_name]
-          flags = config.build_settings[flag_name]
-          if flags.is_a?(String)
-            config.build_settings[flag_name] = flags.gsub('-G', '')
-          elsif flags.is_a?(Array)
-            config.build_settings[flag_name] = flags.map { |f| f.to_s.gsub('-G', '') }.reject(&:empty?)
-          end
-        end
-      end
-      
-      # Disable debug info generation for gRPC
-      if target.name.match(/gRPC/)
-        config.build_settings['GCC_GENERATE_DEBUGGING_SYMBOLS'] = 'NO'
-        config.build_settings['COPY_PHASE_STRIP'] = 'NO'
-        config.build_settings['STRIP_INSTALLED_PRODUCT'] = 'NO'
-      end
-    end
-  end
-  
-  # Also modify the project-level settings
-  installer.pods_project.build_configurations.each do |config|
-    ['OTHER_CFLAGS', 'OTHER_CPLUSPLUSFLAGS', 'WARNING_CFLAGS'].each do |flag_name|
-      if config.build_settings[flag_name]
-        flags = config.build_settings[flag_name]
-        if flags.is_a?(String)
-          config.build_settings[flag_name] = flags.gsub('-G', '')
-        elsif flags.is_a?(Array)
-          config.build_settings[flag_name] = flags.map { |f| f.to_s.gsub('-G', '') }.reject(&:empty?)
-        end
-      end
-    end
   end
 end

@@ -5,35 +5,34 @@ import 'package:autobiz_app/utils/enums.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 class RefreshDataNotifier extends AutoDisposeNotifier<RefreshDataState> {
-  RefreshDataNotifier();
-
-  late final RefreshDataRepository _refreshDataRepository;
+  var _latestRequest = 0;
 
   @override
   RefreshDataState build() {
-    _refreshDataRepository = ref.read(refreshDataRepositoryProvider);
+    ref.onDispose(() => _latestRequest++);
     return RefreshDataState.initial();
   }
 
   Future<void> refreshData() async {
+    final request = ++_latestRequest;
+    final repository = ref.read(refreshDataRepositoryProvider);
     state = state.copyWith(refreshDataState: LoadState.loading);
 
     final data = RefreshDataRequest(
-      process: "au_mobile_user",
-      cmd: "refresh_data",
+      process: 'au_mobile_user',
+      cmd: 'refresh_data',
     );
     try {
-      final value = await _refreshDataRepository.refreshData(data);
-      if (!value.status == true) throw Exception(value.data!.serverMessage);
-
+      final response = await repository.refreshData(data);
+      if (request != _latestRequest) return;
       state = state.copyWith(
         refreshDataState: LoadState.idle,
-        refreshDataResponse: value.data,
+        refreshDataResponse: response.status ? response.data : null,
       );
-      // onSuccess(value.data?.serverMessage ?? '');
-    } catch (e) {
-      // onError(e.toString());
-      state = state.copyWith(refreshDataState: LoadState.idle);
+    } catch (_) {
+      if (request == _latestRequest) {
+        state = state.copyWith(refreshDataState: LoadState.idle);
+      }
     }
   }
 }

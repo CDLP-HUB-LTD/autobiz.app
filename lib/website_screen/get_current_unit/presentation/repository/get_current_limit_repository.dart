@@ -25,6 +25,13 @@ class GetCurrentUnitRepository {
         data: response,
       );
     } on DioException catch (e) {
+      final data = e.response?.data;
+      if (data is Map<String, dynamic> && data['server_message'] != null) {
+        return BaseResponse(
+          status: false,
+          serverMessage: data['server_message'].toString(),
+        );
+      }
       return AppException.handleError(e);
     }
   }

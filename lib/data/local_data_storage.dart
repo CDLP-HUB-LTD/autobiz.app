@@ -50,6 +50,30 @@ class SecureStorage {
     return null;
   }
 
+  static const _biometricLoginKey = 'biometric_login';
+
+  Future<void> saveBiometricLogin(LoginScreenResponse login) => _storage.write(
+    key: _biometricLoginKey,
+    value: jsonEncode(login.toJson()),
+  );
+
+  Future<LoginScreenResponse?> getBiometricLogin() async {
+    final value = await _storage.read(key: _biometricLoginKey);
+    if (value == null) return null;
+    return LoginScreenResponse.fromJson(
+      jsonDecode(value) as Map<String, dynamic>,
+    );
+  }
+
+  Future<void> clearBiometricLogin() =>
+      _storage.delete(key: _biometricLoginKey);
+
+  Future<void> clearSession() async {
+    await _storage.delete(key: 'api_key');
+    await _storage.delete(key: 'login_response');
+    await clearUserApiKey();
+  }
+
   static const String _apiKeyKey = 'user_api_key';
   static const String _usernameKey = 'username';
   static const String _userEmailKey = 'user_email';

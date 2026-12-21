@@ -1,5 +1,6 @@
 // ignore_for_file: deprecated_member_use, avoid_print
 
+import 'package:autobiz_app/core/widgets/top_snack_bar.dart';
 import 'package:autobiz_app/generate_account/presentation/model/generate_account_number_request.dart';
 import 'package:autobiz_app/generate_account/presentation/notifier/generate_account_number_notifier.dart';
 import 'package:flutter/material.dart';
@@ -113,7 +114,8 @@ class _GenerateAccountNumberState extends ConsumerState<GenerateAccountNumber>
 
               // Show success message
               if (mounted) {
-                ScaffoldMessenger.of(context).showSnackBar(
+                showTopSnackBar(
+                  context,
                   SnackBar(
                     content: Row(
                       children: [
@@ -128,13 +130,12 @@ class _GenerateAccountNumberState extends ConsumerState<GenerateAccountNumber>
                         ), // Use the actual success message from API
                       ],
                     ),
-                    backgroundColor: AppColors.success,
                     duration: const Duration(seconds: 3),
-                    behavior: SnackBarBehavior.floating,
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(8),
                     ),
                   ),
+                  isSuccess: true,
                 );
               }
             },
@@ -156,7 +157,8 @@ class _GenerateAccountNumberState extends ConsumerState<GenerateAccountNumber>
   void _copyAccountNumber() async {
     await Clipboard.setData(ClipboardData(text: _generatedAccountNumber));
     if (mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
+      showTopSnackBar(
+        context,
         SnackBar(
           content: Row(
             children: [
@@ -165,11 +167,10 @@ class _GenerateAccountNumberState extends ConsumerState<GenerateAccountNumber>
               const Text('Account number copied to clipboard!'),
             ],
           ),
-          backgroundColor: AppColors.success,
           duration: const Duration(seconds: 2),
-          behavior: SnackBarBehavior.floating,
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
         ),
+        isSuccess: true,
       );
     }
   }

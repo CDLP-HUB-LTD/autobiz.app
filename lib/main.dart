@@ -2,11 +2,14 @@
 import 'package:firebase_core/firebase_core.dart';
 import 'firebase_options.dart';
 
-import 'package:autobiz_app/dashboard_screen/view/dashboard_screen.dart';
+import 'package:autobiz_app/const/app_theme.dart';
+import 'package:autobiz_app/dashboard_screen/view/workspace_screen.dart';
+import 'package:autobiz_app/notification/notification_screen.dart';
 import 'package:autobiz_app/hosting_screen/view/hosting_screen.dart';
 import 'package:autobiz_app/login_screen/view/login_screen.dart';
 import 'package:autobiz_app/transaction_screen/view/transaction_screen.dart';
 import 'package:autobiz_app/website_screen/view/website_screen.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -27,27 +30,23 @@ Future<void> _firebaseMessagingBackgroundHandler(RemoteMessage message) async {
 }
 
 void main() async {
-  // Ensure Flutter bindings are initialized before Firebase
   WidgetsFlutterBinding.ensureInitialized();
-  await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
-  print('✅ Firebase connected successfully!');
 
   try {
-    // Initialize Firebase
-    await Firebase.initializeApp();
-    print('✅ Firebase initialized successfully');
-
-    // Set up background message handler
+    if (!kIsWeb && defaultTargetPlatform == TargetPlatform.iOS) {
+      // iOS reads the configuration bundled with the Runner target.
+      await Firebase.initializeApp();
+    } else {
+      await Firebase.initializeApp(
+        options: DefaultFirebaseOptions.currentPlatform,
+      );
+    }
     FirebaseMessaging.onBackgroundMessage(_firebaseMessagingBackgroundHandler);
-
-    // Initialize notification service
     await NotificationService().initialize();
-    print('✅ NotificationService initialized successfully');
-  } catch (e) {
-    print(' Error during initialization: $e');
+  } catch (error) {
+    debugPrint('Push notification setup failed: $error');
   }
 
-  // Run the app
   runApp(const ProviderScope(child: MyApp()));
 }
 
@@ -58,18 +57,15 @@ class MyApp extends StatelessWidget {
   Widget build(BuildContext context) {
     return MaterialApp(
       debugShowCheckedModeBanner: false,
-      title: 'Host Manager',
-      theme: ThemeData(
-        primarySwatch: Colors.blue,
-        fontFamily: 'SF Pro Display',
-      ),
+      title: 'Autobiz',
+      theme: buildAutobizTheme(),
       home: const LoginScreen(),
 
       // ✅ Dynamic route generation
       onGenerateRoute: (settings) {
         switch (settings.name) {
           case '/dashboard':
-            return MaterialPageRoute(builder: (_) => const DashboardScreen());
+            return MaterialPageRoute(builder: (_) => const WorkspaceScreen());
 
           case '/websites':
             return MaterialPageRoute(builder: (_) => WebsitesScreen());
@@ -95,8 +91,7 @@ class MyApp extends StatelessWidget {
           // Add notification-specific routes
           case '/notification':
             return MaterialPageRoute(
-              builder: (_) =>
-                  const DashboardScreen(), // Navigate to dashboard for now
+              builder: (_) => const NotificationsScreen(),
             );
 
           default:

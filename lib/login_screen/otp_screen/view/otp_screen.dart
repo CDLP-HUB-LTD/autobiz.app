@@ -1,8 +1,9 @@
 // OTP Verification Screen
 // ignore_for_file: deprecated_member_use
 
+import 'package:autobiz_app/core/widgets/top_snack_bar.dart';
 import 'package:autobiz_app/const/app_colors.dart';
-import 'package:autobiz_app/dashboard_screen/view/dashboard_screen.dart';
+import 'package:autobiz_app/dashboard_screen/view/workspace_screen.dart';
 import 'package:autobiz_app/login_screen/otp_screen/presentation/model/resend_otp_request.dart';
 import 'package:autobiz_app/login_screen/otp_screen/presentation/model/verify_email_request.dart';
 import 'package:autobiz_app/login_screen/otp_screen/presentation/notifier/resend_otp_notifier.dart';
@@ -150,8 +151,8 @@ class _OTPVerificationScreenState extends ConsumerState<OTPVerificationScreen>
     if (!mounted) return;
 
     HapticFeedback.lightImpact();
-    ScaffoldMessenger.of(context).hideCurrentSnackBar();
-    ScaffoldMessenger.of(context).showSnackBar(
+    showTopSnackBar(
+      context,
       SnackBar(
         content: Row(
           children: [
@@ -169,11 +170,10 @@ class _OTPVerificationScreenState extends ConsumerState<OTPVerificationScreen>
             ),
           ],
         ),
-        backgroundColor: Colors.green,
-        behavior: SnackBarBehavior.floating,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
         duration: const Duration(seconds: 3),
       ),
+      isSuccess: true,
     );
   }
 
@@ -182,8 +182,8 @@ class _OTPVerificationScreenState extends ConsumerState<OTPVerificationScreen>
     if (!mounted) return;
 
     HapticFeedback.mediumImpact();
-    ScaffoldMessenger.of(context).hideCurrentSnackBar();
-    ScaffoldMessenger.of(context).showSnackBar(
+    showTopSnackBar(
+      context,
       SnackBar(
         content: Row(
           children: [
@@ -201,11 +201,10 @@ class _OTPVerificationScreenState extends ConsumerState<OTPVerificationScreen>
             ),
           ],
         ),
-        backgroundColor: Colors.red,
-        behavior: SnackBarBehavior.floating,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
         duration: const Duration(seconds: 4),
       ),
+      isSuccess: false,
     );
   }
 
@@ -249,7 +248,7 @@ class _OTPVerificationScreenState extends ConsumerState<OTPVerificationScreen>
                       Navigator.pushAndRemoveUntil(
                         context,
                         MaterialPageRoute(
-                          builder: (context) => const DashboardScreen(),
+                          builder: (context) => const WorkspaceScreen(),
                         ),
                         (route) => false,
                       );
@@ -401,25 +400,7 @@ class _OTPVerificationScreenState extends ConsumerState<OTPVerificationScreen>
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
-        backgroundColor: AppColors.background,
-        elevation: 0,
-        leading: IconButton(
-          icon: Icon(
-            Icons.arrow_back,
-            color: AppColors.textPrimary,
-            size: size.width * 0.06,
-          ),
-          onPressed: () => Navigator.pop(context),
-        ),
-        title: Text(
-          'Verify Email',
-          style: TextStyle(
-            color: AppColors.textPrimary,
-            fontWeight: FontWeight.bold,
-            fontSize: size.width * 0.05,
-          ),
-        ),
-        centerTitle: true,
+        title: const Text('Verify Email'),
         actions: [
           if (!widget.fromForgotPassword)
             TextButton(

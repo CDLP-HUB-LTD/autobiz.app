@@ -1,5 +1,6 @@
 // ignore_for_file: deprecated_member_use
 
+import 'package:autobiz_app/core/widgets/top_snack_bar.dart';
 import 'package:autobiz_app/complete_kyc/presentation/notifier/complete_kyc_notifier.dart';
 import 'package:autobiz_app/generate_account/view/generate_account_number.dart';
 import 'package:flutter/material.dart';
@@ -23,7 +24,7 @@ class _CompleteKycScreenState extends ConsumerState<CompleteKycScreen> {
   final TextEditingController _idNumberController = TextEditingController();
   final TextEditingController _phoneController = TextEditingController();
 
-  final String? _selectedVerificationMethod =
+  final String _selectedVerificationMethod =
       'bvn_or_nin'; // Keep constant for API
   String? _selectedIdType; // 'bvn' or 'nin' - for user selection
   DateTime? _selectedDate;
@@ -140,7 +141,8 @@ class _CompleteKycScreenState extends ConsumerState<CompleteKycScreen> {
                   _isLoading = false;
                 });
                 if (mounted) {
-                  ScaffoldMessenger.of(context).showSnackBar(
+                  showTopSnackBar(
+                    context,
                     SnackBar(
                       content: Row(
                         children: [
@@ -155,13 +157,12 @@ class _CompleteKycScreenState extends ConsumerState<CompleteKycScreen> {
                           ),
                         ],
                       ),
-                      backgroundColor: AppColors.success,
                       duration: const Duration(seconds: 2),
-                      behavior: SnackBarBehavior.floating,
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(8),
                       ),
                     ),
+                    isSuccess: true,
                   );
                   // Navigate to Generate Account Number screen after a short delay
                   Future.delayed(const Duration(seconds: 1), () {
@@ -190,13 +191,13 @@ class _CompleteKycScreenState extends ConsumerState<CompleteKycScreen> {
         });
 
         if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
+          showTopSnackBar(
+            context,
             SnackBar(
               content: Text('Error: ${e.toString()}'),
-              backgroundColor: AppColors.error,
               duration: const Duration(seconds: 3),
-              behavior: SnackBarBehavior.floating,
             ),
+            isSuccess: false,
           );
         }
       }

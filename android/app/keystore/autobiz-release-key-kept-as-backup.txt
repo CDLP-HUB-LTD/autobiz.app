@@ -1,0 +1,4 @@
+storePassword=cdlphub
+keyPassword=cdlphub
+keyAlias=autobiz-key-alias
+storeFile=keystore/autobiz-release-key.keystore

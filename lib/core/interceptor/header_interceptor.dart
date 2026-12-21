@@ -23,8 +23,11 @@ class HeaderInterCeptor extends Interceptor {
   // Commands that don't require authentication (for /autobizapp_mobile.php)
   final _unauthenticatedCommands = [
     'autobiz_register',
+    'autobiz_login',
     'login',
     'register',
+    'website_contact_info',
+    'get_current_unit_rate',
     'forgot_password',
     'resend_otp',
     'verify_mobile_email',
@@ -32,6 +35,19 @@ class HeaderInterCeptor extends Interceptor {
     'change_password',
     // Add other commands that don't need user auth
   ];
+
+  static const _publicWebsiteCommands = {
+    'country',
+    'states',
+    'cities',
+    'security_questions',
+    'findus',
+    'faq_list',
+    'get_page_description',
+    'get_all_page_descriptions',
+    'get_domain_link',
+    'config_brand',
+  };
 
   // Commands that require the hardcoded Bearer token
   final _systemTokenCommands = [
@@ -46,6 +62,11 @@ class HeaderInterCeptor extends Interceptor {
   static const String _systemBearerToken =
       'iiWhnUOyeET6jCJ8KlnmYmQs13Rj1hImH3CnUJCts7qcSY4YQAIKfJ2zlD4FRCc9V8lHFGNU64D7ORVDzDtNIa1mukNySvzX89qjU3FaU3mr1IQR1yYf9A45efaI7EaQ';
 
+  bool _isPublicWebsiteCommand(Object? data) =>
+      data is Map<String, dynamic> &&
+      data['process'] == 'au_mobile_website' &&
+      _publicWebsiteCommands.contains(data['cmd']);
+
   // Determines if the request needs user authentication
   bool _needsUserAuthentication(RequestOptions options) {
     // Check if the path matches any of the unauthenticated routes
@@ -56,7 +77,8 @@ class HeaderInterCeptor extends Interceptor {
     // Check if the command in data matches any unauthenticated commands
     if (options.data is Map<String, dynamic>) {
       final cmd = options.data['cmd'];
-      if (cmd != null && _unauthenticatedCommands.contains(cmd)) {
+      if (_unauthenticatedCommands.contains(cmd) ||
+          _isPublicWebsiteCommand(options.data)) {
         return false;
       }
     }
@@ -81,20 +103,27 @@ class HeaderInterCeptor extends Interceptor {
     RequestInterceptorHandler handler,
   ) async {
     try {
-      final userApiKey = await secureStorage.getUserApiKey();
-
-      debugLog('[USER_TOKEN] $userApiKey');
+      final isPublicWebsiteCommand = _isPublicWebsiteCommand(options.data);
+      final userApiKey = isPublicWebsiteCommand
+          ? null
+          : await secureStorage.getUserApiKey();
 
       // Check authentication requirements
       bool needsUserAuth = _needsUserAuthentication(options);
       bool needsSystemToken = _needsSystemToken(options);
 
       // Set base headers to match working Postman request
-      options.headers['Content-Type'] = 'application/json';
+      if (options.data is FormData) {
+        options.contentType = Headers.multipartFormDataContentType;
+      } else {
+        options.contentType = Headers.jsonContentType;
+      }
       options.headers['User-Agent'] = 'PostmanRuntime/7.45.0';
 
       // Update session cookie (you may need to make this dynamic)
-      options.headers['Cookie'] = 'sec_session_id=m9a7r25vcndgo0r01etoqurfhg';
+      if (!isPublicWebsiteCommand) {
+        options.headers['Cookie'] = 'sec_session_id=m9a7r25vcndgo0r01etoqurfhg';
+      }
 
       // Handle Authorization header
       if (needsSystemToken) {
@@ -103,6 +132,9 @@ class HeaderInterCeptor extends Interceptor {
         debugLog(
           '✅ System Bearer token added for cmd: ${options.data?['cmd']}',
         );
+      } else if (needsUserAuth &&
+          options.headers.containsKey('Authorization')) {
+        // Keep the explicit credential used to validate a biometric sign-in.
       } else if (needsUserAuth && userApiKey != null && userApiKey.isNotEmpty) {
         // Use user's token for authenticated requests
         options.headers['Authorization'] = 'Bearer $userApiKey';
@@ -129,8 +161,8 @@ class HeaderInterCeptor extends Interceptor {
     // Debug logging
     debugLog('[URL] ${options.uri}');
     debugLog('[METHOD] ${options.method}');
-    debugLog('[HEADERS] ${options.headers}');
-    debugLog('[BODY] ${options.data}');
+    // Do not log headers or request bodies: they can contain credentials,
+    // bearer tokens, and personal information.
     debugLog('[QUERIES] ${options.queryParameters}');
 
     handler.next(options);
@@ -140,14 +172,12 @@ class HeaderInterCeptor extends Interceptor {
   @override
   void onResponse(Response response, ResponseInterceptorHandler handler) {
     debugLog('[RESPONSE_STATUS] ${response.statusCode}');
-    debugLog('[RESPONSE_DATA] ${response.data}');
     super.onResponse(response, handler);
   }
 
   @override
   void onError(DioException err, ErrorInterceptorHandler handler) {
     debugLog('[ERROR] ${err.message}');
-    debugLog('[ERROR_RESPONSE] ${err.response?.data}');
     debugLog('[ERROR_STATUS] ${err.response?.statusCode}');
     super.onError(err, handler);
   }

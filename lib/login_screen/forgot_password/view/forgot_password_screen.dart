@@ -1,3 +1,6 @@
+import 'package:autobiz_app/core/widgets/top_snack_bar.dart';
+import 'dart:async';
+
 // ignore_for_file: deprecated_member_use
 
 import 'package:autobiz_app/const/app_colors.dart';
@@ -9,7 +12,9 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 class ForgotPasswordScreen extends ConsumerStatefulWidget {
-  const ForgotPasswordScreen({super.key});
+  const ForgotPasswordScreen({super.key, this.accountEmail});
+
+  final String? accountEmail;
 
   @override
   ConsumerState<ForgotPasswordScreen> createState() =>
@@ -19,11 +24,14 @@ class ForgotPasswordScreen extends ConsumerStatefulWidget {
 class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen>
     with SingleTickerProviderStateMixin {
   final _formKey = GlobalKey<FormState>();
-  final _emailController = TextEditingController();
+  late final _emailController = TextEditingController(
+    text: widget.accountEmail,
+  );
   bool _isLoading = false;
   bool _otpSent = false;
   bool _canResend = false;
   int _resendCountdown = 60;
+  Timer? _resendTimer;
 
   late AnimationController _animationController;
   late Animation<double> _fadeAnimation;
@@ -58,6 +66,7 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen>
 
   @override
   void dispose() {
+    _resendTimer?.cancel();
     _animationController.dispose();
     _emailController.dispose();
     super.dispose();
@@ -78,33 +87,24 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen>
   }
 
   void _startResendCountdown() {
+    _resendTimer?.cancel();
     setState(() {
       _canResend = false;
       _resendCountdown = 60;
     });
-
-    Future.delayed(const Duration(seconds: 1), () {
-      if (mounted) {
-        _updateCountdown();
-      }
+    _resendTimer = Timer.periodic(const Duration(seconds: 1), (timer) {
+      setState(() {
+        _resendCountdown--;
+        if (_resendCountdown == 0) {
+          _canResend = true;
+          timer.cancel();
+        }
+      });
     });
   }
 
-  void _updateCountdown() {
-    if (_resendCountdown > 0) {
-      setState(() => _resendCountdown--);
-      Future.delayed(const Duration(seconds: 1), () {
-        if (mounted) {
-          _updateCountdown();
-        }
-      });
-    } else {
-      setState(() => _canResend = true);
-    }
-  }
-
   void _handleSendOTP() async {
-    if (!_formKey.currentState!.validate()) return;
+    if (_isLoading || _formKey.currentState?.validate() != true) return;
 
     // Provide haptic feedback
     HapticFeedback.lightImpact();
@@ -129,17 +129,13 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen>
                   _otpSent = true;
                 });
                 _startResendCountdown();
-                _showSnackBar(
-                  'OTP sent to your email successfully',
-                  Colors.green,
-                  Icons.check_circle,
-                );
+                _showSnackBar('OTP sent to your email successfully', true);
               }
             },
             onError: (error) {
               if (mounted) {
                 setState(() => _isLoading = false);
-                _showSnackBar(error, Colors.red, Icons.error);
+                _showSnackBar(error, false);
               }
             },
           );
@@ -148,15 +144,14 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen>
         setState(() => _isLoading = false);
         _showSnackBar(
           'Failed to send OTP. Please check your internet connection and try again.',
-          Colors.red,
-          Icons.error,
+          false,
         );
       }
     }
   }
 
   void _handleResendOTP() async {
-    if (!_canResend) return;
+    if (!_canResend || _isLoading) return;
 
     HapticFeedback.lightImpact();
     setState(() => _isLoading = true);
@@ -177,28 +172,20 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen>
               if (mounted) {
                 setState(() => _isLoading = false);
                 _startResendCountdown();
-                _showSnackBar(
-                  'OTP resent to your email',
-                  Colors.green,
-                  Icons.check_circle,
-                );
+                _showSnackBar('OTP resent to your email', true);
               }
             },
             onError: (error) {
               if (mounted) {
                 setState(() => _isLoading = false);
-                _showSnackBar(error, Colors.red, Icons.error);
+                _showSnackBar(error, false);
               }
             },
           );
     } catch (error) {
       if (mounted) {
         setState(() => _isLoading = false);
-        _showSnackBar(
-          'Failed to resend OTP. Please try again.',
-          Colors.red,
-          Icons.error,
-        );
+        _showSnackBar('Failed to resend OTP. Please try again.', false);
       }
     }
   }
@@ -206,7 +193,7 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen>
   void _navigateToResetPassword() {
     HapticFeedback.lightImpact();
 
-    // Navigate to OTP verification screen first
+    if (_isLoading) return;
     Navigator.push(
       context,
       MaterialPageRoute(
@@ -217,15 +204,19 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen>
     );
   }
 
-  void _showSnackBar(String message, Color color, IconData icon) {
+  void _showSnackBar(String message, bool isSuccess) {
     if (!mounted) return;
 
-    ScaffoldMessenger.of(context).hideCurrentSnackBar();
-    ScaffoldMessenger.of(context).showSnackBar(
+    showTopSnackBar(
+      context,
       SnackBar(
         content: Row(
           children: [
-            Icon(icon, color: Colors.white, size: 20),
+            Icon(
+              isSuccess ? Icons.check_circle : Icons.error,
+              color: Colors.white,
+              size: 20,
+            ),
             const SizedBox(width: 12),
             Expanded(
               child: Text(
@@ -238,11 +229,10 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen>
             ),
           ],
         ),
-        backgroundColor: color,
-        behavior: SnackBarBehavior.floating,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
         duration: const Duration(seconds: 4),
       ),
+      isSuccess: isSuccess,
     );
   }
 
@@ -360,8 +350,10 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen>
           const SizedBox(height: 20),
 
           // Resend OTP Section
-          Row(
-            mainAxisAlignment: MainAxisAlignment.center,
+          Wrap(
+            alignment: WrapAlignment.center,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            runSpacing: 4,
             children: [
               const Text(
                 "Didn't receive the code? ",
@@ -403,18 +395,20 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen>
           ),
           const SizedBox(height: 10),
 
-          // Use Different Email
-          TextButton(
-            onPressed: () => setState(() => _otpSent = false),
-            child: const Text(
-              'Use Different Email',
-              style: TextStyle(
-                fontSize: 14,
-                fontWeight: FontWeight.w500,
-                color: AppColors.textSecondary,
+          if (widget.accountEmail == null) ...[
+            // Use Different Email
+            TextButton(
+              onPressed: () => setState(() => _otpSent = false),
+              child: const Text(
+                'Use Different Email',
+                style: TextStyle(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w500,
+                  color: AppColors.textSecondary,
+                ),
               ),
             ),
-          ),
+          ],
         ],
       ),
     );
@@ -502,7 +496,9 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen>
 
             // Title and Description
             Text(
-              'Forgot Password?',
+              widget.accountEmail == null
+                  ? 'Forgot Password?'
+                  : 'Change Password',
               style: TextStyle(
                 fontSize: size.width * 0.07,
                 fontWeight: FontWeight.bold,
@@ -586,6 +582,7 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen>
                         ),
                         child: TextFormField(
                           controller: _emailController,
+                          readOnly: widget.accountEmail != null,
                           keyboardType: TextInputType.emailAddress,
                           validator: _validateEmail,
                           enabled: !_isLoading,
@@ -717,17 +714,20 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen>
                 borderRadius: BorderRadius.circular(15),
                 border: Border.all(color: AppColors.border.withOpacity(0.3)),
               ),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.center,
+              child: Wrap(
+                alignment: WrapAlignment.center,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                runSpacing: 4,
                 children: [
-                  const Text(
-                    'Remember your password? ',
-                    style: TextStyle(
-                      fontSize: 14,
-                      color: AppColors.textSecondary,
-                      fontWeight: FontWeight.w500,
+                  if (widget.accountEmail == null)
+                    const Text(
+                      'Remember your password? ',
+                      style: TextStyle(
+                        fontSize: 14,
+                        color: AppColors.textSecondary,
+                        fontWeight: FontWeight.w500,
+                      ),
                     ),
-                  ),
                   GestureDetector(
                     onTap: _isLoading ? null : () => Navigator.pop(context),
                     child: Container(
@@ -739,9 +739,11 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen>
                         color: AppColors.primary.withOpacity(0.1),
                         borderRadius: BorderRadius.circular(8),
                       ),
-                      child: const Text(
-                        'Sign In',
-                        style: TextStyle(
+                      child: Text(
+                        widget.accountEmail == null
+                            ? 'Sign In'
+                            : 'Back to Profile',
+                        style: const TextStyle(
                           fontSize: 14,
                           fontWeight: FontWeight.w600,
                           color: AppColors.primary,
@@ -760,6 +762,7 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen>
 
   @override
   Widget build(BuildContext context) {
+    ref.watch(forgotPasswordNotifierProvider);
     return Scaffold(
       backgroundColor: AppColors.background,
       body: SafeArea(

@@ -1,3 +1,6 @@
+import 'package:autobiz_app/core/widgets/top_snack_bar.dart';
+import 'dart:async';
+
 // OTP Verification Screen specifically for Password Reset
 // ignore_for_file: deprecated_member_use
 
@@ -29,10 +32,9 @@ class _OTPVerificationPasswordResetScreenState
   final List<FocusNode> _focusNodes = List.generate(6, (index) => FocusNode());
 
   bool _canResend = false;
-  bool _isVerifying = false;
   bool _isResending = false;
   int _resendCountdown = 60;
-  bool _autoVerifyAttempted = false;
+  Timer? _resendTimer;
 
   late AnimationController _animationController;
   late Animation<double> _fadeAnimation;
@@ -67,33 +69,25 @@ class _OTPVerificationPasswordResetScreenState
   }
 
   void _startResendCountdown() {
+    _resendTimer?.cancel();
     setState(() {
       _canResend = false;
       _resendCountdown = 60;
     });
-
-    Future.delayed(const Duration(seconds: 1), () {
-      if (mounted) {
-        _updateCountdown();
-      }
-    });
-  }
-
-  void _updateCountdown() {
-    if (_resendCountdown > 0) {
-      setState(() => _resendCountdown--);
-      Future.delayed(const Duration(seconds: 1), () {
-        if (mounted) {
-          _updateCountdown();
+    _resendTimer = Timer.periodic(const Duration(seconds: 1), (timer) {
+      setState(() {
+        _resendCountdown--;
+        if (_resendCountdown == 0) {
+          _canResend = true;
+          timer.cancel();
         }
       });
-    } else {
-      setState(() => _canResend = true);
-    }
+    });
   }
 
   @override
   void dispose() {
+    _resendTimer?.cancel();
     _animationController.dispose();
     for (var controller in _otpControllers) {
       controller.dispose();
@@ -114,67 +108,20 @@ class _OTPVerificationPasswordResetScreenState
       _focusNodes[index - 1].requestFocus();
     }
 
-    // Auto-verify when all 6 digits are entered
-    if (_otpCode.length == 6 && !_autoVerifyAttempted) {
-      _autoVerifyAttempted = true;
-      Future.delayed(const Duration(milliseconds: 500), () {
-        if (mounted && _otpCode.length == 6) {
-          _verifyOTP();
-        }
-      });
-    } else if (_otpCode.length < 6) {
-      _autoVerifyAttempted = false;
-    }
-
     setState(() {});
   }
 
-  void _verifyOTP() async {
-    if (_otpCode.length != 6) {
+  void _verifyOTP() {
+    if (!RegExp(r'^\d{6}$').hasMatch(_otpCode)) {
       _showErrorSnackBar('Please enter all 6 digits');
       return;
     }
-
-    if (_isVerifying) return;
-
-    HapticFeedback.lightImpact();
-    setState(() => _isVerifying = true);
-
-    try {
-      // For password reset, we just validate the OTP format and proceed
-      // The actual OTP validation will happen in the ResetPasswordScreen
-      await Future.delayed(
-        const Duration(milliseconds: 800),
-      ); // Simulate validation
-
-      if (mounted) {
-        _showSuccessSnackBar('OTP verified successfully!');
-
-        // Navigate to the actual password reset screen
-        Future.delayed(const Duration(milliseconds: 1000), () {
-          if (mounted) {
-            Navigator.pushReplacement(
-              context,
-              MaterialPageRoute(
-                builder: (context) => ResetPasswordScreen(
-                  email: widget.email,
-                  verifiedOTP: _otpCode, // Pass the OTP to the password screen
-                ),
-              ),
-            );
-          }
-        });
-      }
-    } catch (error) {
-      if (mounted) {
-        _showErrorSnackBar('Invalid OTP. Please try again.');
-        _clearOTPWithShake();
-      }
-    } finally {
-      if (mounted) {
-        setState(() => _isVerifying = false);
-      }
-    }
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) =>
+            ResetPasswordScreen(email: widget.email, verifiedOTP: _otpCode),
+      ),
+    );
   }
 
   void _resendOTP() async {
@@ -226,22 +173,15 @@ class _OTPVerificationPasswordResetScreenState
     if (_focusNodes[0].canRequestFocus) {
       _focusNodes[0].requestFocus();
     }
-    _autoVerifyAttempted = false;
     setState(() {});
-  }
-
-  void _clearOTPWithShake() {
-    _animationController.reset();
-    _animationController.forward();
-    _clearOTP();
   }
 
   void _showSuccessSnackBar(String message) {
     if (!mounted) return;
 
     HapticFeedback.lightImpact();
-    ScaffoldMessenger.of(context).hideCurrentSnackBar();
-    ScaffoldMessenger.of(context).showSnackBar(
+    showTopSnackBar(
+      context,
       SnackBar(
         content: Row(
           children: [
@@ -259,11 +199,10 @@ class _OTPVerificationPasswordResetScreenState
             ),
           ],
         ),
-        backgroundColor: Colors.green,
-        behavior: SnackBarBehavior.floating,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
         duration: const Duration(seconds: 2),
       ),
+      isSuccess: true,
     );
   }
 
@@ -271,8 +210,8 @@ class _OTPVerificationPasswordResetScreenState
     if (!mounted) return;
 
     HapticFeedback.mediumImpact();
-    ScaffoldMessenger.of(context).hideCurrentSnackBar();
-    ScaffoldMessenger.of(context).showSnackBar(
+    showTopSnackBar(
+      context,
       SnackBar(
         content: Row(
           children: [
@@ -290,11 +229,10 @@ class _OTPVerificationPasswordResetScreenState
             ),
           ],
         ),
-        backgroundColor: Colors.red,
-        behavior: SnackBarBehavior.floating,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
         duration: const Duration(seconds: 3),
       ),
+      isSuccess: false,
     );
   }
 
@@ -319,17 +257,24 @@ class _OTPVerificationPasswordResetScreenState
         focusNode: _focusNodes[index],
         keyboardType: TextInputType.number,
         textAlign: TextAlign.center,
+        textAlignVertical: TextAlignVertical.center,
         maxLength: 1,
-        enabled: !_isVerifying,
         style: const TextStyle(
           fontSize: 24,
           fontWeight: FontWeight.bold,
           color: AppColors.textPrimary,
         ),
         decoration: const InputDecoration(
+          isCollapsed: true,
+          contentPadding: EdgeInsets.zero,
+          filled: false,
           border: InputBorder.none,
-          counterText: '',
+          enabledBorder: InputBorder.none,
+          focusedBorder: InputBorder.none,
         ),
+        buildCounter:
+            (_, {required currentLength, required isFocused, maxLength}) =>
+                null,
         inputFormatters: [FilteringTextInputFormatter.digitsOnly],
         onChanged: (value) => _handleOTPInput(value, index),
         onTap: () {
@@ -344,6 +289,7 @@ class _OTPVerificationPasswordResetScreenState
 
   @override
   Widget build(BuildContext context) {
+    ref.watch(resendotpNotifierProvider);
     final size = MediaQuery.of(context).size;
     final padding = size.width * 0.05;
 
@@ -361,7 +307,7 @@ class _OTPVerificationPasswordResetScreenState
           onPressed: () => Navigator.pop(context),
         ),
         title: Text(
-          'Verify OTP',
+          'Continue',
           style: TextStyle(
             color: AppColors.textPrimary,
             fontWeight: FontWeight.bold,
@@ -488,45 +434,6 @@ class _OTPVerificationPasswordResetScreenState
 
                         const SizedBox(height: 20),
 
-                        // Auto-verify indicator
-                        if (_otpCode.length == 6 && !_isVerifying)
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 12,
-                              vertical: 6,
-                            ),
-                            decoration: BoxDecoration(
-                              color: Colors.blue.withOpacity(0.1),
-                              borderRadius: BorderRadius.circular(20),
-                            ),
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                const SizedBox(
-                                  width: 12,
-                                  height: 12,
-                                  child: CircularProgressIndicator(
-                                    strokeWidth: 2,
-                                    valueColor: AlwaysStoppedAnimation<Color>(
-                                      Colors.blue,
-                                    ),
-                                  ),
-                                ),
-                                const SizedBox(width: 8),
-                                Text(
-                                  'Verifying...',
-                                  style: TextStyle(
-                                    fontSize: 12,
-                                    color: Colors.blue.shade700,
-                                    fontWeight: FontWeight.w500,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-
-                        const SizedBox(height: 40),
-
                         // Verify Button
                         Container(
                           width: double.infinity,
@@ -547,9 +454,7 @@ class _OTPVerificationPasswordResetScreenState
                             ],
                           ),
                           child: ElevatedButton(
-                            onPressed: (_isVerifying || _otpCode.length != 6)
-                                ? null
-                                : _verifyOTP,
+                            onPressed: _otpCode.length != 6 ? null : _verifyOTP,
                             style: ElevatedButton.styleFrom(
                               backgroundColor: Colors.transparent,
                               shadowColor: Colors.transparent,
@@ -557,40 +462,14 @@ class _OTPVerificationPasswordResetScreenState
                                 borderRadius: BorderRadius.circular(15),
                               ),
                             ),
-                            child: _isVerifying
-                                ? const Row(
-                                    mainAxisAlignment: MainAxisAlignment.center,
-                                    children: [
-                                      SizedBox(
-                                        width: 15,
-                                        height: 15,
-                                        child: CircularProgressIndicator(
-                                          valueColor:
-                                              AlwaysStoppedAnimation<Color>(
-                                                Colors.white,
-                                              ),
-                                          strokeWidth: 2,
-                                        ),
-                                      ),
-                                      SizedBox(width: 12),
-                                      Text(
-                                        'Verifying...',
-                                        style: TextStyle(
-                                          color: Colors.white,
-                                          fontSize: 16,
-                                          fontWeight: FontWeight.w600,
-                                        ),
-                                      ),
-                                    ],
-                                  )
-                                : const Text(
-                                    'Verify & Continue',
-                                    style: TextStyle(
-                                      color: Colors.white,
-                                      fontSize: 18,
-                                      fontWeight: FontWeight.bold,
-                                    ),
-                                  ),
+                            child: const Text(
+                              'Continue',
+                              style: TextStyle(
+                                color: Colors.white,
+                                fontSize: 18,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
                           ),
                         ),
 

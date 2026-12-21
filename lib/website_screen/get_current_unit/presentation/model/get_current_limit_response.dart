@@ -39,9 +39,10 @@ class GetCurrentUnitResponse {
       GetCurrentUnitResponse(
         serverMessage: json["server_message"],
         status: json["status"],
-        data: json["data"] == null
-            ? null
-            : GetCurrentData.fromJson(json["data"]),
+        data: switch (json["data"]) {
+          final Map<String, dynamic> data => GetCurrentData.fromJson(data),
+          _ => null,
+        },
         dataResult: json["data_result"] == null
             ? []
             : List<dynamic>.from(json["data_result"].map((x) => x)),
@@ -85,10 +86,15 @@ class GetCurrentData {
   );
 
   factory GetCurrentData.fromJson(Map<String, dynamic> json) => GetCurrentData(
-    currentUnit: (json["current_unit"] as num?)?.toDouble(),
-    shareCountRate: (json["share_count_rate"] as num?)?.toDouble(),
+    currentUnit: _readNumber(json["current_unit"]),
+    shareCountRate: _readNumber(json["share_count_rate"]),
     trueResponse: json["true_response"],
   );
+
+  static double? _readNumber(Object? value) {
+    final number = double.tryParse(value?.toString() ?? '');
+    return number?.isFinite == true ? number : null;
+  }
 
   Map<String, dynamic> toJson() => {
     "current_unit": currentUnit,

@@ -1,13 +1,13 @@
 {
   "project_info": {
-    "project_number": "336707535510",
-    "project_id": "autobiz-app",
-    "storage_bucket": "autobiz-app.firebasestorage.app"
+    "project_number": "104075369398",
+    "project_id": "autobizapp-2eec3",
+    "storage_bucket": "autobizapp-2eec3.firebasestorage.app"
   },
   "client": [
     {
       "client_info": {
-        "mobilesdk_app_id": "1:336707535510:android:a403cb1a6dec1e74f938b7",
+        "mobilesdk_app_id": "1:104075369398:android:d0859c9c08bffc0241ff17",
         "android_client_info": {
           "package_name": "com.cdlp.autobiz"
         }
@@ -15,7 +15,7 @@
       "oauth_client": [],
       "api_key": [
         {
-          "current_key": "AIzaSyD92Sv1pzNtj8gqxI0NpAh3y7OmCRK8YzQ"
+          "current_key": "AIzaSyC4agRb6s0phruASMRTUVPupwSpz-BEG6M"
         }
       ],
       "services": {
@@ -26,15 +26,15 @@
     },
     {
       "client_info": {
-        "mobilesdk_app_id": "1:336707535510:android:b8bfe10943ecdff0f938b7",
+        "mobilesdk_app_id": "1:104075369398:android:e17ea4e2fa2b75a141ff17",
         "android_client_info": {
-          "package_name": "com.example.autobiz_app"
+          "package_name": "com.cdlp.autobizapp"
         }
       },
       "oauth_client": [],
       "api_key": [
         {
-          "current_key": "AIzaSyD92Sv1pzNtj8gqxI0NpAh3y7OmCRK8YzQ"
+          "current_key": "AIzaSyC4agRb6s0phruASMRTUVPupwSpz-BEG6M"
         }
       ],
       "services": {

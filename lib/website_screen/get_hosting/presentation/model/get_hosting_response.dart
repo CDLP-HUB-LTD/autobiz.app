@@ -89,7 +89,7 @@ class HostingData {
             json["hosting_plans"]!.map((x) => HostingPlan.fromJson(x)),
           ),
     dbSize: json["db_size"] == null ? null : DbSize.fromJson(json["db_size"]),
-    bandwidth: json["bandwidth"], // Now accepts both int and double
+    bandwidth: num.tryParse(json["bandwidth"]?.toString() ?? ""),
     hosting: json["hosting"],
     stats: json["stats"] == null ? null : Stats.fromJson(json["stats"]),
   );
@@ -156,12 +156,14 @@ class HostingPlan {
   );
 
   factory HostingPlan.fromJson(Map<String, dynamic> json) => HostingPlan(
-    id: json["id"],
+    id: int.tryParse(json["id"]?.toString() ?? ""),
     name: json["name"],
-    price: json["price"],
-    transactionsPerMonth: json["transactions_per_month"],
-    databaseSize: json["database_size"],
-    isCurrentPlan: json["is_current_plan"],
+    price: json["price"]?.toString(),
+    transactionsPerMonth: int.tryParse(
+      json["transactions_per_month"]?.toString() ?? "",
+    ),
+    databaseSize: json["database_size"]?.toString(),
+    isCurrentPlan: json["is_current_plan"]?.toString(),
   );
 
   Map<String, dynamic> toJson() => {

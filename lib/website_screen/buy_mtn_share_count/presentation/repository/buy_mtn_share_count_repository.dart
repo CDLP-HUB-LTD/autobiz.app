@@ -21,7 +21,8 @@ class BuyMtnShareCountRepository {
       );
 
       return BaseResponse<BuyMtnShareCountResponse>(
-        status: response.status!,
+        status: response.status ?? false,
+
         data: response,
       );
     } on DioException catch (e) {

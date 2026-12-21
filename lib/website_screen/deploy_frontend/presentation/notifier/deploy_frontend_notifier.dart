@@ -25,14 +25,21 @@ class DeployFrontendNotifier extends AutoDisposeNotifier<DeployFrontendState> {
     try {
       final value = await _deployFrontendRepository.deployFrontend(data);
       if (!value.status) {
-        throw Exception(value.data?.serverMessage ?? ' failed');
+        throw Exception(
+          value.serverMessage ??
+              value.data?.serverMessage ??
+              'Deployment request failed.',
+        );
       }
       state = state.copyWith(
         deployFrontendState: LoadState.success,
         deployFrontendResponse: value.data,
       );
 
-      onSuccess(value.data?.serverMessage ?? ' successful');
+      onSuccess(
+        value.data?.serverMessage ??
+            'The server accepted the deployment request.',
+      );
     } catch (e) {
       // Call error callback - UNCOMMENT THIS!
       onError(e.toString());

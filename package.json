@@ -1,0 +1,21 @@
+{
+  "name": "autobiz-mobile-tooling",
+  "version": "1.0.0",
+  "description": "Project-local video and browser tooling for AutoBiz Mobile.",
+  "scripts": {
+    "hyperframes": "node scripts/run-hyperframes.mjs",
+    "playwright:install": "PLAYWRIGHT_BROWSERS_PATH=0 playwright install chromium"
+  },
+  "license": "UNLICENSED",
+  "private": true,
+  "engines": {
+    "node": ">=22.19.0"
+  },
+  "devDependencies": {
+    "ffmpeg-static": "^5.3.0",
+    "ffprobe-static": "^3.1.0",
+    "hyperframes": "0.10.28",
+    "node": "22.19.0",
+    "playwright": "1.65.2"
+  }
+}

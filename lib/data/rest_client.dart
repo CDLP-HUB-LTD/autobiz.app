@@ -1,100 +1,5 @@
-// import 'package:autobiz_app/core/config/env/base_env.dart';
-// import 'package:autobiz_app/core/config/env/prod_env.dart';
-// import 'package:autobiz_app/core/interceptor/header_interceptor.dart';
-// import 'package:autobiz_app/data/local_data_storage.dart';
-// import 'package:autobiz_app/login_screen/presentation/model/login_screen_request.dart';
-// import 'package:autobiz_app/login_screen/presentation/model/login_screen_response.dart'; // ✅ Add this import
-// import 'package:autobiz_app/website_screen/buy_mtn_share_count/presentation/model/buy_mtn_share_count_request.dart';
-// import 'package:autobiz_app/website_screen/buy_mtn_share_count/presentation/model/buy_mtn_share_count_response.dart';
-// import 'package:autobiz_app/website_screen/deploy_backend/presentation/model/deploy_backened_request.dart';
-// import 'package:autobiz_app/website_screen/deploy_backend/presentation/model/deploy_backened_response.dart';
-// import 'package:autobiz_app/website_screen/deploy_frontend/presentation/model/deploy_frontend_request.dart';
-// import 'package:autobiz_app/website_screen/deploy_frontend/presentation/model/deploy_frontend_response.dart';
-// import 'package:autobiz_app/website_screen/get_current_unit/presentation/model/get_current_limit_request.dart';
-// import 'package:autobiz_app/website_screen/get_current_unit/presentation/model/get_current_limit_response.dart';
-// import 'package:autobiz_app/website_screen/presentation/model/get_connected_website_request.dart';
-// import 'package:autobiz_app/website_screen/presentation/model/get_connected_website_response.dart';
-// import 'package:dio/dio.dart';
-// import 'package:flutter_riverpod/flutter_riverpod.dart';
-// import 'package:retrofit/error_logger.dart';
-// import 'package:retrofit/http.dart';
-
-// part 'rest_client.g.dart';
-
-// @RestApi()
-// abstract class RestClient {
-//   factory RestClient(Dio dio, {String baseUrl}) = _RestClient;
-
-//   @POST('autobizapp_mobile.php')
-//   Future<LoginScreenResponse> loginScreenRequest(
-//     // ✅ FIXED: Changed from LoginScreenRequest to LoginScreenResponse
-//     @Body() LoginScreenRequest request,
-//   );
-
-//   @POST('autobizapp_mobile.php')
-//   Future<GetCurrentLimitResponse> getCurrentLimitRequest(
-//     @Body() GetCurrentLimitRequest request,
-//   );
-
-//   @POST('autobizapp_mobile.php')
-//   Future<DeployFrontendResponse> deployFrontendRequest(
-//     @Body() DeployFrontendRequest request,
-//   );
-
-//   @POST('autobizapp_mobile.php')
-//   Future<DeployBackendResponse> deployBackendRequest(
-//     @Body() DeployBackendRequest request,
-//   );
-
-//   @POST('autobizapp_mobile.php')
-//   Future<BuyMtnShareCountResponse> buyMtnShareCountRequest(
-//     @Body() BuyMtnShareCountRequest request,
-//   );
-
-//   @POST('autobizapp_mobile.php')
-//   Future<GetConnectedWebsiteResponse> getConnectedWebsiteRequest(
-//     @Body() GetConnectedWebsiteRequest request,
-//   );
-// }
-
-// ProviderFamily<Dio, BaseEnv> _dio = Provider.family<Dio, BaseEnv>((ref, env) {
-//   final dio = Dio();
-//   dio.options.baseUrl = env.baseUrl;
-
-//   dio.options.headers = {'Content-Type': 'application/json'};
-
-//   dio.interceptors.add(
-//     HeaderInterCeptor(dio: dio, secureStorage: ref.read(localStorageProvider)),
-//   );
-
-//   // Optional: Add logging interceptor for debugging
-//   dio.interceptors.add(
-//     LogInterceptor(
-//       requestBody: true,
-//       responseBody: true,
-//       logPrint: (object) => print('🌐 API: $object'),
-//     ),
-//   );
-
-//   return dio;
-// });
-
-// ignore_for_file: avoid_print
-
-// final restClientProvider = Provider((ref) {
-//   final env = switch (F.appFlavor) {
-//     Flavor.prod => ProdEnv(),
-//     // Flavor.staging => StagingEnv(),
-//     // Flavor.dev => DevEnv(),
-//   };
-//   return RestClient(ref.read(_dio.call(env)));
-// });
 import 'package:autobiz_app/complete_kyc/presentation/model/complete_kyc_request.dart';
 import 'package:autobiz_app/complete_kyc/presentation/model/complete_kyc_response.dart';
-import 'package:autobiz_app/core/config/env/base_env.dart';
-import 'package:autobiz_app/core/config/env/prod_env.dart';
-import 'package:autobiz_app/core/interceptor/header_interceptor.dart';
-import 'package:autobiz_app/data/local_data_storage.dart';
 import 'package:autobiz_app/generate_account/presentation/model/generate_account_number_request.dart';
 import 'package:autobiz_app/generate_account/presentation/model/generate_account_number_response.dart';
 import 'package:autobiz_app/hosting_screen/presentation/model/refresh_data_request.dart';
@@ -113,6 +18,16 @@ import 'package:autobiz_app/login_screen/registration_screen/presentation/model/
 import 'package:autobiz_app/login_screen/registration_screen/presentation/model/website_data_response.dart';
 import 'package:autobiz_app/login_screen/reset_password/presentation/model/reset_password_request.dart';
 import 'package:autobiz_app/login_screen/reset_password/presentation/model/reset_password_response.dart';
+import 'package:autobiz_app/tickets/presentation/add_ticket_comment/add_ticket_comment_request.dart';
+import 'package:autobiz_app/tickets/presentation/add_ticket_comment/add_ticket_comment_response.dart';
+import 'package:autobiz_app/tickets/presentation/create_ticket/create_ticket_request.dart';
+import 'package:autobiz_app/tickets/presentation/create_ticket/create_ticket_response.dart';
+import 'package:autobiz_app/tickets/presentation/get_ticket/get_ticket_request.dart';
+import 'package:autobiz_app/tickets/presentation/get_ticket/get_ticket_response.dart';
+import 'package:autobiz_app/tickets/presentation/list_ticket/list_ticket_request.dart';
+import 'package:autobiz_app/tickets/presentation/list_ticket/list_ticket_response.dart';
+import 'package:autobiz_app/tickets/presentation/validate_ticket/validate_ticket_request.dart';
+import 'package:autobiz_app/tickets/presentation/validate_ticket/validate_ticket_response.dart';
 import 'package:autobiz_app/transaction_screen/presentation/model/get_history_request.dart';
 import 'package:autobiz_app/transaction_screen/presentation/model/get_history_response.dart';
 import 'package:autobiz_app/transaction_screen/presentation/model/recent_history_request.dart';
@@ -131,143 +46,128 @@ import 'package:autobiz_app/website_screen/get_hosting/presentation/model/purcha
 import 'package:autobiz_app/website_screen/get_hosting/presentation/model/purchase_hosting_response.dart';
 import 'package:autobiz_app/website_screen/presentation/model/get_connected_website_request.dart';
 import 'package:autobiz_app/website_screen/presentation/model/get_connected_website_response.dart';
+import 'package:autobiz_app/data/api_client.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:retrofit/dio.dart';
-import 'package:retrofit/error_logger.dart';
-import 'package:retrofit/http.dart';
 
-part 'rest_client.g.dart';
+// Typed API methods used by the feature repositories.
+class RestClient {
+  RestClient(this._dio);
 
-@RestApi()
-abstract class RestClient {
-  factory RestClient(Dio dio, {String baseUrl}) = _RestClient;
+  final Dio _dio;
 
-  @POST('autobizapp_mobile.php')
-  Future<LoginScreenResponse> loginScreenRequest(
-    @Body() LoginScreenRequest request,
-  );
+  Future<T> _post<T>(
+    Map<String, dynamic> body,
+    T Function(Map<String, dynamic>) decode, {
+    String? bearerToken,
+  }) async {
+    final response = await _dio.post<Map<String, dynamic>>(
+      autobizMobileEndpoint,
+      data: body,
+      options: Options(
+        responseType: ResponseType.json,
+        headers: bearerToken == null
+            ? null
+            : {'Authorization': 'Bearer $bearerToken'},
+      ),
+    );
+    return decode(response.data!);
+  }
 
-  @POST('autobizapp_mobile.php')
+  Future<LoginScreenResponse> loginScreenRequest(LoginScreenRequest request) =>
+      _post(request.toJson(), LoginScreenResponse.fromJson);
+
   Future<GetCurrentUnitResponse> getCurrentLimitRequest(
-    @Body() GetCurrentUnitRequest request,
-  );
+    GetCurrentUnitRequest request,
+  ) => _post(request.toJson(), GetCurrentUnitResponse.fromJson);
 
-  @POST('autobizapp_mobile.php')
   Future<DeployFrontendResponse> deployFrontendRequest(
-    @Body() DeployFrontendRequest request,
-  );
+    DeployFrontendRequest request,
+  ) => _post(request.toJson(), DeployFrontendResponse.fromJson);
 
-  @POST('autobizapp_mobile.php')
   Future<DeployBackendResponse> deployBackendRequest(
-    @Body() DeployBackendRequest request,
-  );
+    DeployBackendRequest request,
+  ) => _post(request.toJson(), DeployBackendResponse.fromJson);
 
-  @POST('autobizapp_mobile.php')
   Future<BuyMtnShareCountResponse> buyMtnShareCountRequest(
-    @Body() BuyMtnShareCountRequest request,
-  );
+    BuyMtnShareCountRequest request,
+  ) => _post(request.toJson(), BuyMtnShareCountResponse.fromJson);
 
-  @POST('autobizapp_mobile.php')
-  Future<GetHistoryResponse> getHistoryRequest(
-    @Body() GetHistoryRequest request,
-  );
+  Future<GetHistoryResponse> getHistoryRequest(GetHistoryRequest request) =>
+      _post(request.toJson(), GetHistoryResponse.fromJson);
 
-  @POST('autobizapp_mobile.php')
   Future<RecentHistoryResponse> recentHistoryRequest(
-    @Body() RecentHistoryRequest request,
-  );
+    RecentHistoryRequest request,
+  ) => _post(request.toJson(), RecentHistoryResponse.fromJson);
 
-  @POST('autobizapp_mobile.php')
   Future<RefreshDataResponse> refreshDataRequest(
-    @Body() RefreshDataRequest request,
+    RefreshDataRequest request, {
+    String? bearerToken,
+  }) => _post(
+    request.toJson(),
+    RefreshDataResponse.fromJson,
+    bearerToken: bearerToken,
   );
 
-  @POST('autobizapp_mobile.php')
   Future<ResetPasswordResponse> resetPasswordRequest(
-    @Body() ResetPasswordRequest request,
-  );
+    ResetPasswordRequest request,
+  ) => _post(request.toJson(), ResetPasswordResponse.fromJson);
 
-  @POST('autobizapp_mobile.php')
   Future<ForgotPasswordResponse> forgotPasswordRequest(
-    @Body() ForgotPasswordRequest request,
-  );
+    ForgotPasswordRequest request,
+  ) => _post(request.toJson(), ForgotPasswordResponse.fromJson);
 
-  @POST('autobizapp_mobile.php')
-  Future<VerifyEmailResponse> verifyEmailRequest(
-    @Body() VerifyEmailRequest request,
-  );
+  Future<VerifyEmailResponse> verifyEmailRequest(VerifyEmailRequest request) =>
+      _post(request.toJson(), VerifyEmailResponse.fromJson);
 
-  @POST('autobizapp_mobile.php')
   Future<RegistrationScreenResponse> registrationScreenRequest(
-    @Body() RegistrationScreenRequest request,
-  );
+    RegistrationScreenRequest request,
+  ) => _post(request.toJson(), RegistrationScreenResponse.fromJson);
 
-  @POST('autobizapp_mobile.php')
-  Future<WebsiteDataResponse> websiteDataRequest(
-    @Body() WebsiteDataRequest request,
-  );
-  @POST('autobizapp_mobile.php')
-  Future<ResendotpResponse> resendotpRequest(@Body() ResendotpRequest request);
-  @POST('autobizapp_mobile.php')
-  Future<CompletekycResponse> completekycRequest(
-    @Body() CompletekycRequest request,
-  );
-  @POST('autobizapp_mobile.php')
+  Future<WebsiteDataResponse> websiteDataRequest(WebsiteDataRequest request) =>
+      _post(request.toJson(), WebsiteDataResponse.fromJson);
+
+  Future<CreateTicketResponse> createTicketRequest(
+    CreateTicketRequest request,
+  ) => _post(request.toJson(), CreateTicketResponse.fromJson);
+
+  Future<GetTicketDetailsResponse> getTicketDetailsRequest(
+    GetTicketDetailsRequest request,
+  ) => _post(request.toJson(), GetTicketDetailsResponse.fromJson);
+
+  Future<ListTicketsResponse> listTicketsRequest(ListTicketsRequest request) =>
+      _post(request.toJson(), ListTicketsResponse.fromJson);
+
+  Future<ValidateTicketResponse> validateTicketRequest(
+    ValidateTicketRequest request,
+  ) => _post(request.toJson(), ValidateTicketResponse.fromJson);
+
+  Future<AddTicketCommentResponse> addTicketCommentRequest(
+    AddTicketCommentRequest request,
+  ) => _post(request.toJson(), AddTicketCommentResponse.fromJson);
+
+  Future<ResendotpResponse> resendotpRequest(ResendotpRequest request) =>
+      _post(request.toJson(), ResendotpResponse.fromJson);
+
+  Future<CompletekycResponse> completekycRequest(CompletekycRequest request) =>
+      _post(request.toJson(), CompletekycResponse.fromJson);
+
   Future<GenerateAccountNumberResponse> generateAccountNumberRequest(
-    @Body() GenerateAccountNumberRequest request,
-  );
+    GenerateAccountNumberRequest request,
+  ) => _post(request.toJson(), GenerateAccountNumberResponse.fromJson);
 
-  // Special handling for getConnectedWebsiteRequest to accept 400 responses
-  @POST('autobizapp_mobile.php')
-  @DioResponseType(ResponseType.json)
   Future<GetConnectedWebsiteResponse> getConnectedWebsiteRequest(
-    @Body() GetConnectedWebsiteRequest request,
-  );
-  @POST('autobizapp_mobile.php')
-  @DioResponseType(ResponseType.json)
-  Future<GetHostingResponse> getHostingRequest(
-    @Body() GetHostingRequest request,
-  );
+    GetConnectedWebsiteRequest request,
+  ) => _post(request.toJson(), GetConnectedWebsiteResponse.fromJson);
 
-  @POST('autobizapp_mobile.php')
-  @DioResponseType(ResponseType.json)
+  Future<GetHostingResponse> getHostingRequest(GetHostingRequest request) =>
+      _post(request.toJson(), GetHostingResponse.fromJson);
+
   Future<PurchaseHostingResponse> purchaseHostingRequest(
-    @Body() PurchaseHostingRequest request,
-  );
+    PurchaseHostingRequest request,
+  ) => _post(request.toJson(), PurchaseHostingResponse.fromJson);
 }
 
-ProviderFamily<Dio, BaseEnv> _dio = Provider.family<Dio, BaseEnv>((ref, env) {
-  final dio = Dio();
-  dio.options.baseUrl = env.baseUrl;
-  dio.options.headers = {'Content-Type': 'application/json'};
-
-  // Configure validateStatus to accept both success and 400 responses
-  dio.options.validateStatus = (status) {
-    return status != null && ((status >= 200 && status < 300) || status == 400);
-  };
-
-  dio.interceptors.add(
-    HeaderInterCeptor(dio: dio, secureStorage: ref.read(localStorageProvider)),
-  );
-
-  // Add logging interceptor for debugging
-  dio.interceptors.add(
-    LogInterceptor(
-      requestBody: true,
-      responseBody: true,
-      logPrint: (object) => print('🌐 API: $object'),
-    ),
-  );
-
-  return dio;
-});
-
-final restClientProvider = Provider((ref) {
-  final env = switch (F.appFlavor) {
-    Flavor.prod => ProdEnv(),
-    // Flavor.staging => StagingEnv(),
-    // Flavor.dev => DevEnv(),
-  };
-  return RestClient(ref.read(_dio.call(env)));
-});
+final restClientProvider = Provider<RestClient>(
+  (ref) => RestClient(ref.watch(apiDioProvider)),
+);

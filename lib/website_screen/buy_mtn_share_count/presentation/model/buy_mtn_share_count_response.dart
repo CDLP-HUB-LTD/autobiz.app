@@ -34,12 +34,13 @@ class BuyMtnShareCountResponse {
     textStatus: textStatus ?? this.textStatus,
     error: error ?? this.error,
   );
-
   factory BuyMtnShareCountResponse.fromJson(Map<String, dynamic> json) =>
       BuyMtnShareCountResponse(
         serverMessage: json["server_message"],
         status: json["status"],
-        data: json["data"] == null ? null : MtnShareData.fromJson(json["data"]),
+        data: (json["data"] is Map<String, dynamic>)
+            ? MtnShareData.fromJson(json["data"])
+            : null,
         dataResult: json["data_result"] == null
             ? []
             : List<dynamic>.from(json["data_result"]!.map((x) => x)),

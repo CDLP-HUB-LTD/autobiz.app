@@ -60,7 +60,7 @@ class RefreshDataResponse {
 }
 
 class RefreshData {
-  final int? totalAmountSpentThisMonth;
+  final num? totalAmountSpentThisMonth;
   final List<RecentActivity>? recentActivities;
   final String? walletBalance;
 
@@ -71,7 +71,7 @@ class RefreshData {
   });
 
   RefreshData copyWith({
-    int? totalAmountSpentThisMonth,
+    num? totalAmountSpentThisMonth,
     List<RecentActivity>? recentActivities,
     String? walletBalance,
   }) => RefreshData(
@@ -82,13 +82,15 @@ class RefreshData {
   );
 
   factory RefreshData.fromJson(Map<String, dynamic> json) => RefreshData(
-    totalAmountSpentThisMonth: json["total_amount_spent_this_month"],
+    totalAmountSpentThisMonth: num.tryParse(
+      json["total_amount_spent_this_month"]?.toString() ?? "",
+    ),
     recentActivities: json["recent_activities"] == null
         ? []
         : List<RecentActivity>.from(
             json["recent_activities"]!.map((x) => RecentActivity.fromJson(x)),
           ),
-    walletBalance: json["wallet_balance"],
+    walletBalance: json["wallet_balance"]?.toString(),
   );
 
   Map<String, dynamic> toJson() => {

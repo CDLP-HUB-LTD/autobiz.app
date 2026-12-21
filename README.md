@@ -1,23 +1,16 @@
-# Privacy Policy for Autobiz App
+# autobiz_app
 
-Autobiz App is committed to protecting your privacy. This Privacy Policy explains how we collect, use, and safeguard your information.
+A new Flutter project.
 
-## Information We Collect
-- We may collect basic information such as your name, email address, and business details when you use our services.
-- We do not share your personal information with third parties without your consent.
+## Getting Started
 
-## How We Use Information
-- To provide and improve our services.
-- To communicate with you about updates and support.
-- To ensure the security and functionality of the app.
+This project is a starting point for a Flutter application.
 
-## Data Security
-We implement security measures to protect your personal data from unauthorized access or disclosure.
+A few resources to get you started if this is your first Flutter project:
 
-## Changes to This Policy
-We may update this Privacy Policy from time to time. Please review this page periodically for changes.
+- [Lab: Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
+- [Cookbook: Useful Flutter samples](https://docs.flutter.dev/cookbook)
 
-## Contact Us
-If you have any questions about this Privacy Policy, contact us at:
-
-**Email:** demo.autobiz.com
+For help getting started with Flutter development, view the
+[online documentation](https://docs.flutter.dev/), which offers tutorials,
+samples, guidance on mobile development, and a full API reference.
