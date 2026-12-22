@@ -56,6 +56,24 @@ void main() {
               'current_unit': 50,
               'share_count_rate': 10,
             },
+            'get_purchase_history' => {
+              'items': [
+                {
+                  'name': 'Autobiz Starter',
+                  'source_label': 'Mobile App',
+                  'status': 'Active',
+                  'amount': 0,
+                  'purchased_at': '2026-12-09 16:17:29',
+                  'description': 'Example description',
+                },
+                {
+                  'name': 'Capacity',
+                  'amount': 10750,
+                  'balance_before': 10750,
+                  'balance_after': 0,
+                },
+              ],
+            },
             'list_tickets' => {'tickets': <Object>[]},
             _ => {'items': <Object>[]},
           };
@@ -89,6 +107,23 @@ void main() {
       await tester.tap(item);
       await tester.pumpAndSettle();
       expect(seen, contains(section.$2), reason: section.$1);
+      if (section.$2 == 'get_purchase_history') {
+        expect(find.text('AutoBiz Starter'), findsOneWidget);
+        expect(find.text('9 Dec 2026 · 16:17'), findsOneWidget);
+        expect(
+          find.textContaining('Before ₦10,750.00  →  After ₦0.00'),
+          findsOneWidget,
+        );
+        expect(find.textContaining('—'), findsNothing);
+        await tester.tap(find.text('View details'));
+        await tester.pumpAndSettle();
+        expect(
+          find.textContaining('Example description', findRichText: true),
+          findsWidgets,
+        );
+        await tester.tap(find.byTooltip('Close details'));
+        await tester.pumpAndSettle();
+      }
       expect(tester.takeException(), isNull, reason: section.$1);
     }
   });
@@ -255,9 +290,12 @@ void main() {
       matching: child,
     );
 
-    final market = inCard('test.example', find.text('Market Place'));
+    expect(find.text('Deploy Frontend'), findsNothing);
+    await tester.tap(find.text('test.example'));
+    await tester.pumpAndSettle();
+    final market = inCard('test.example', find.text('Marketplace'));
     expect(market, findsOneWidget);
-    expect(find.text('Autobiz Arena'), findsNothing);
+    expect(find.text('AutoBiz Arena'), findsNothing);
     final start = tester.getTopLeft(market).dx;
     await tester.pump(const Duration(seconds: 4));
     expect(tester.getTopLeft(market).dx, start);
@@ -283,7 +321,7 @@ void main() {
         inCard('other.example', find.byType(CircularProgressIndicator)),
         findsNothing,
       );
-      expect(inCard('other.example', find.text(label)), findsOneWidget);
+      expect(inCard('other.example', find.text(label)), findsNothing);
       final otherComponent = component == 'Frontend' ? 'Backend' : 'Frontend';
       expect(
         inCard('test.example', find.text('Deploy $otherComponent')),

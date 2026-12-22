@@ -1,8 +1,8 @@
+import 'package:autobiz_app/const/app_colors.dart';
 import 'dart:io';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 
 class NotificationService {
@@ -203,7 +203,7 @@ class NotificationService {
             priority: Priority.high,
             showWhen: true,
             icon: '@mipmap/ic_launcher',
-            color: Color(0xFF2196F3), // Your app primary color
+            color: AppColors.violet,
             enableVibration: true,
             playSound: true,
           );

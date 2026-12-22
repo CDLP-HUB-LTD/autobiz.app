@@ -2,6 +2,7 @@
 
 import 'package:autobiz_app/core/widgets/top_snack_bar.dart';
 import 'package:autobiz_app/const/app_colors.dart';
+import 'package:autobiz_app/login_screen/view/auth_header_icon.dart';
 import 'package:autobiz_app/login_screen/otp_screen/view/otp_screen.dart';
 import 'package:autobiz_app/login_screen/registration_screen/presentation/model/registration_screen_request.dart';
 import 'package:autobiz_app/login_screen/registration_screen/presentation/notiifier/registration_screen_notifier.dart';
@@ -502,7 +503,9 @@ class _RegistrationScreenState extends ConsumerState<RegistrationScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
+          Wrap(
+            crossAxisAlignment: WrapCrossAlignment.center,
+            runSpacing: 4,
             children: [
               Text(
                 label,
@@ -587,7 +590,7 @@ class _RegistrationScreenState extends ConsumerState<RegistrationScreen> {
                 focusedBorder: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(12),
                   borderSide: const BorderSide(
-                    color: AppColors.primary,
+                    color: AppColors.violet,
                     width: 2,
                   ),
                 ),
@@ -646,30 +649,7 @@ class _RegistrationScreenState extends ConsumerState<RegistrationScreen> {
                   padding: EdgeInsets.symmetric(vertical: screenHeight * 0.03),
                   child: Column(
                     children: [
-                      Container(
-                        width: 70,
-                        height: 70,
-                        decoration: BoxDecoration(
-                          gradient: const LinearGradient(
-                            colors: [AppColors.primary, AppColors.secondary],
-                            begin: Alignment.topLeft,
-                            end: Alignment.bottomRight,
-                          ),
-                          shape: BoxShape.circle,
-                          boxShadow: [
-                            BoxShadow(
-                              color: AppColors.primary.withOpacity(0.3),
-                              blurRadius: 15,
-                              offset: const Offset(0, 5),
-                            ),
-                          ],
-                        ),
-                        child: const Icon(
-                          Icons.person_add,
-                          color: Colors.white,
-                          size: 35,
-                        ),
-                      ),
+                      const AuthHeaderIcon(Icons.person_add),
                       SizedBox(height: screenHeight * 0.02),
                       Text(
                         'Join AutoBiz',
@@ -788,31 +768,20 @@ class _RegistrationScreenState extends ConsumerState<RegistrationScreen> {
                         ),
                         child: Column(
                           children: [
-                            // Name Fields Row
-                            Row(
-                              children: [
-                                Expanded(
-                                  child: _buildInputField(
-                                    label: 'First Name',
-                                    controller: _firstNameController,
-                                    validator: _validateFirstName,
-                                    keyboardType: TextInputType.name,
-                                    enabled: !isLoading,
-                                  ),
-                                ),
-                                SizedBox(width: screenWidth * 0.04),
-                                Expanded(
-                                  child: _buildInputField(
-                                    label: 'Last Name',
-                                    controller: _lastNameController,
-                                    validator: _validateLastName,
-                                    keyboardType: TextInputType.name,
-                                    enabled: !isLoading,
-                                  ),
-                                ),
-                              ],
+                            _buildInputField(
+                              label: 'First Name',
+                              controller: _firstNameController,
+                              validator: _validateFirstName,
+                              keyboardType: TextInputType.name,
+                              enabled: !isLoading,
                             ),
-
+                            _buildInputField(
+                              label: 'Last Name',
+                              controller: _lastNameController,
+                              validator: _validateLastName,
+                              keyboardType: TextInputType.name,
+                              enabled: !isLoading,
+                            ),
                             // Other Fields
                             _buildInputField(
                               label: 'Email Address',
@@ -854,7 +823,7 @@ class _RegistrationScreenState extends ConsumerState<RegistrationScreen> {
                                   _obscurePassword
                                       ? Icons.visibility_off
                                       : Icons.visibility,
-                                  color: AppColors.primary,
+                                  color: AppColors.link,
                                 ),
                                 onPressed: () {
                                   setState(
@@ -875,7 +844,7 @@ class _RegistrationScreenState extends ConsumerState<RegistrationScreen> {
                                   _obscureConfirmPassword
                                       ? Icons.visibility_off
                                       : Icons.visibility,
-                                  color: AppColors.primary,
+                                  color: AppColors.link,
                                 ),
                                 onPressed: () {
                                   setState(
@@ -912,7 +881,7 @@ class _RegistrationScreenState extends ConsumerState<RegistrationScreen> {
                                 borderRadius: BorderRadius.circular(15),
                                 boxShadow: [
                                   BoxShadow(
-                                    color: AppColors.primary.withOpacity(0.4),
+                                    color: AppColors.primary.withOpacity(0.12),
                                     blurRadius: 12,
                                     offset: const Offset(0, 6),
                                   ),
@@ -970,50 +939,15 @@ class _RegistrationScreenState extends ConsumerState<RegistrationScreen> {
                         ),
                       ),
 
-                // Email verification status indicator
                 if (websiteDataState.websiteDataResponse?.getWebsiteData !=
-                    null)
-                  Container(
-                    margin: EdgeInsets.symmetric(vertical: screenHeight * 0.01),
-                    padding: EdgeInsets.all(screenWidth * 0.03),
-                    decoration: BoxDecoration(
-                      color: _isEmailVerificationAllowed()
-                          ? Colors.green.withOpacity(0.1)
-                          : Colors.orange.withOpacity(0.1),
-                      borderRadius: BorderRadius.circular(10),
-                      border: Border.all(
-                        color: _isEmailVerificationAllowed()
-                            ? Colors.green.withOpacity(0.3)
-                            : Colors.orange.withOpacity(0.3),
-                      ),
-                    ),
-                    child: Row(
-                      children: [
-                        Icon(
-                          _isEmailVerificationAllowed()
-                              ? Icons.verified_user
-                              : Icons.info_outline,
-                          color: _isEmailVerificationAllowed()
-                              ? Colors.green
-                              : Colors.orange,
-                          size: 20,
-                        ),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: Text(
-                            _isEmailVerificationAllowed()
-                                ? 'Email verification is required after registration'
-                                : 'You can login immediately after registration',
-                            style: TextStyle(
-                              fontSize: fontSize * 0.85,
-                              color: _isEmailVerificationAllowed()
-                                  ? Colors.green.shade700
-                                  : Colors.orange.shade700,
-                              fontWeight: FontWeight.w500,
-                            ),
-                          ),
-                        ),
-                      ],
+                        null &&
+                    _isEmailVerificationAllowed())
+                  const Padding(
+                    padding: EdgeInsets.only(top: 12),
+                    child: Text(
+                      'Email verification is required after registration',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(color: AppColors.textSecondary),
                     ),
                   ),
 
@@ -1028,8 +962,10 @@ class _RegistrationScreenState extends ConsumerState<RegistrationScreen> {
                       color: AppColors.border.withOpacity(0.3),
                     ),
                   ),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
+                  child: Wrap(
+                    alignment: WrapAlignment.center,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    runSpacing: 6,
                     children: [
                       Text(
                         'Already have an account? ',
@@ -1047,7 +983,7 @@ class _RegistrationScreenState extends ConsumerState<RegistrationScreen> {
                             vertical: 4,
                           ),
                           decoration: BoxDecoration(
-                            color: AppColors.primary.withOpacity(0.1),
+                            color: AppColors.primarySoft,
                             borderRadius: BorderRadius.circular(8),
                           ),
                           child: Text(
@@ -1057,7 +993,7 @@ class _RegistrationScreenState extends ConsumerState<RegistrationScreen> {
                               fontWeight: FontWeight.w600,
                               color: isLoading
                                   ? AppColors.textSecondary.withOpacity(0.5)
-                                  : AppColors.primary,
+                                  : AppColors.link,
                             ),
                           ),
                         ),

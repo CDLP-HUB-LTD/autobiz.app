@@ -4,6 +4,7 @@ import 'package:autobiz_app/tickets/views/tickets_screen.dart';
 import 'package:autobiz_app/transaction_screen/view/transaction_screen.dart';
 import 'package:autobiz_app/website_screen/view/website_screen.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 enum WorkspaceDestination { home, sites, activity, support }
@@ -53,11 +54,8 @@ class WorkspaceScreen extends ConsumerWidget {
                     ? switch (destination) {
                         WorkspaceDestination.home => DashboardScreen(
                           onWebsites: () => select(WorkspaceDestination.sites),
-                          onMarketplace: () =>
-                              select(WorkspaceDestination.sites),
                           onTransactions: () =>
                               select(WorkspaceDestination.activity),
-                          onSupport: () => select(WorkspaceDestination.support),
                         ),
                         WorkspaceDestination.sites => const WebsitesScreen(),
                         WorkspaceDestination.activity =>
@@ -68,47 +66,57 @@ class WorkspaceScreen extends ConsumerWidget {
               ),
           ],
         ),
-        bottomNavigationBar: SafeArea(
-          top: false,
-          minimum: const EdgeInsets.fromLTRB(12, 0, 12, 6),
-          child: Padding(
-            padding: const EdgeInsets.only(top: 4),
+        bottomNavigationBar: DecoratedBox(
+          decoration: const BoxDecoration(
+            color: Colors.white,
+            border: Border(
+              top: BorderSide(color: AppColors.border, width: 0.5),
+            ),
+          ),
+          child: SafeArea(
+            top: false,
             child: Center(
               heightFactor: 1,
               child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 560),
-                child: Material(
-                  color: Colors.white,
-                  elevation: 4,
-                  shadowColor: const Color(0x24171A32),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(20),
-                    side: const BorderSide(color: AppColors.border),
+                constraints: const BoxConstraints(maxWidth: 600),
+                child: NavigationBarTheme(
+                  data: NavigationBarTheme.of(context).copyWith(
+                    indicatorColor: Colors.transparent,
+                    labelTextStyle: WidgetStateProperty.resolveWith((states) {
+                      final active = states.contains(WidgetState.selected);
+                      return TextStyle(
+                        fontSize: 12,
+                        letterSpacing: 0,
+                        color: active
+                            ? AppColors.link
+                            : AppColors.textSecondary,
+                        fontWeight: active ? FontWeight.w700 : FontWeight.w500,
+                      );
+                    }),
                   ),
-                  clipBehavior: Clip.antiAlias,
                   child: NavigationBar(
+                    height: 68,
                     selectedIndex: workspace.selected.index,
                     onDestinationSelected: (index) =>
                         select(WorkspaceDestination.values[index]),
                     destinations: const [
                       NavigationDestination(
-                        icon: Icon(Icons.space_dashboard_outlined),
-                        selectedIcon: Icon(Icons.space_dashboard_rounded),
+                        icon: Icon(CupertinoIcons.house),
+                        selectedIcon: Icon(CupertinoIcons.house_fill),
                         label: 'Home',
                       ),
                       NavigationDestination(
-                        icon: Icon(Icons.language_outlined),
-                        selectedIcon: Icon(Icons.language_rounded),
+                        icon: Icon(CupertinoIcons.globe),
                         label: 'Sites',
                       ),
                       NavigationDestination(
-                        icon: Icon(Icons.receipt_long_outlined),
-                        selectedIcon: Icon(Icons.receipt_long_rounded),
+                        icon: Icon(CupertinoIcons.chart_bar),
+                        selectedIcon: Icon(CupertinoIcons.chart_bar_fill),
                         label: 'Activity',
                       ),
                       NavigationDestination(
-                        icon: Icon(Icons.support_agent_outlined),
-                        selectedIcon: Icon(Icons.support_agent_rounded),
+                        icon: Icon(CupertinoIcons.chat_bubble_2),
+                        selectedIcon: Icon(CupertinoIcons.chat_bubble_2_fill),
                         label: 'Support',
                       ),
                     ],

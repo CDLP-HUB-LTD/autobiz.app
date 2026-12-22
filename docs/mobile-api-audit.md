@@ -4,6 +4,8 @@
 
 ## Local wallet and marketplace update
 
+Home and Activity use the wallet ledger's `movement` field for transaction direction. Deploy the updated `includes/core_classes/class.wallettransaction.php` for recent, current and archived history. On older responses the app recognizes explicit direction labels and negative amounts. Ambiguous amounts and zero values appear without a sign. Search and direction filters apply to loaded pages.
+
 Deploy the PHP changes before releasing the app. The new commands require `autobizapp_mobile.php`, `class.au_mobile_website.php`, `class.wallettransaction.php`, `class.au_mobile_arena.php` and `class.mobile_purchase_request.php`. Keep the earlier web archive fix in `class.security.php`. Recovery uses the existing `mobile_purchase_requests` table. No new migration is required.
 
 Activity → Archive uses `get_archived_wallet_history` for a single month. The server checks archive access and limits results to the signed-in member. A missing monthly archive is distinct from a month with no matching records. Amount filtering and pagination apply on the server. Text search covers loaded rows. Current returns to active history. Manual and loan records remain separate.

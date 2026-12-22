@@ -197,7 +197,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                         Text('Welcome back', style: text.headlineSmall),
                         const SizedBox(height: 6),
                         const Text(
-                          'Sign in to manage your websites and wallet.',
+                          'Sign in to manage your website services.',
                           style: TextStyle(color: AppColors.textSecondary),
                         ),
                         const SizedBox(height: 28),
@@ -288,7 +288,14 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                             ),
                           ],
                         ),
-                        const Divider(),
+                        const SizedBox(height: 8),
+                        Container(
+                          height: 3,
+                          decoration: BoxDecoration(
+                            gradient: AppColors.brandGradient,
+                            borderRadius: BorderRadius.circular(2),
+                          ),
+                        ),
                       ],
                     ),
                   ),
@@ -341,11 +348,7 @@ class _SignInBrand extends StatelessWidget {
     padding: EdgeInsets.all(expanded ? 36 : 24),
     decoration: BoxDecoration(
       borderRadius: BorderRadius.circular(22),
-      gradient: const LinearGradient(
-        begin: Alignment.topLeft,
-        end: Alignment.bottomRight,
-        colors: [AppColors.indigoInk, AppColors.secondary, AppColors.primary],
-      ),
+      gradient: AppColors.brandWash,
     ),
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -353,23 +356,20 @@ class _SignInBrand extends StatelessWidget {
       children: [
         Row(
           children: [
-            ClipRRect(
-              borderRadius: BorderRadius.circular(12),
-              child: Transform.scale(
-                scale: 2.25,
-                child: Image.asset(
-                  'assets/launcher/autobiz.png',
-                  width: 36,
-                  height: 36,
-                ),
-              ),
+            Image.asset(
+              'assets/images/brand_mark.png',
+              width: 44,
+              height: 41,
+              fit: BoxFit.contain,
+              excludeFromSemantics: true,
             ),
             const SizedBox(width: 12),
             const Text(
-              'Autobiz',
+              'AutoBiz',
               style: TextStyle(
-                color: Colors.white,
-                fontSize: 23,
+                color: AppColors.ink,
+                fontSize: 26,
+                letterSpacing: -1,
                 fontWeight: FontWeight.w800,
               ),
             ),
@@ -378,9 +378,9 @@ class _SignInBrand extends StatelessWidget {
         if (expanded) ...[
           const SizedBox(height: 42),
           const Text(
-            'Your Autobiz workspace',
+            'Your AutoBiz workspace',
             style: TextStyle(
-              color: Colors.white,
+              color: AppColors.ink,
               fontSize: 38,
               height: 1.08,
               fontWeight: FontWeight.w800,
@@ -390,7 +390,7 @@ class _SignInBrand extends StatelessWidget {
           const Text(
             'Manage your sites, browse the Marketplace, and track wallet activity.',
             style: TextStyle(
-              color: AppColors.primarySoft,
+              color: AppColors.secondary,
               fontSize: 16,
               height: 1.4,
             ),

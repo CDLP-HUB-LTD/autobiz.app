@@ -176,7 +176,13 @@ class _ProfileEditorState extends ConsumerState<ProfileEditor> {
     return PopScope(
       canPop: !busy,
       child: AlertDialog(
-        title: Text(field.title),
+        insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
+        backgroundColor: Colors.white,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+        title: Text(
+          field.title,
+          style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
+        ),
         scrollable: true,
         content: SizedBox(
           width: 360,

@@ -1,3 +1,4 @@
+import 'package:intl/intl.dart';
 import 'package:autobiz_app/core/widgets/top_snack_bar.dart';
 import 'dart:convert';
 import 'package:autobiz_app/tickets/presentation/ticket_images.dart';
@@ -98,50 +99,23 @@ class _TicketDetailScreenState extends ConsumerState<TicketDetailScreen> {
     super.dispose();
   }
 
-  Color _getStatusColor(String? status) {
-    switch (status?.toLowerCase()) {
-      case 'open':
-        return Colors.blue;
-      case 'in_progress':
-        return Colors.orange;
-      case 'resolved':
-        return Colors.green;
-      case 'closed':
-        return Colors.grey;
-      case 'pending':
-        return Colors.amber;
-      case 'completed':
-        return Colors.purple;
-      case 'validated':
-        return Colors.teal;
-      default:
-        return Colors.grey;
-    }
-  }
-
-  Color _getPriorityColor(String? priority) {
-    switch (priority?.toLowerCase()) {
-      case 'high':
-        return Colors.red;
-      case 'medium':
-        return Colors.orange;
-      case 'low':
-        return Colors.green;
-      default:
-        return Colors.grey;
-    }
-  }
-
-  String _formatStatus(String? status) {
-    if (status == null) return 'UNKNOWN';
-    return status.replaceAll('_', ' ').toUpperCase();
-  }
+  Widget _tag(String label, Color color) => Container(
+    decoration: BoxDecoration(
+      color: color.withValues(alpha: .09),
+      borderRadius: BorderRadius.circular(20),
+    ),
+    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+    child: Text(
+      label,
+      style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: color),
+    ),
+  );
 
   String _formatDate(String? dateStr) {
     if (dateStr == null) return 'N/A';
     try {
       final date = DateTime.parse(dateStr);
-      return '${date.day}/${date.month}/${date.year} ${date.hour}:${date.minute.toString().padLeft(2, '0')}';
+      return DateFormat('d MMM y · HH:mm').format(date.toLocal());
     } catch (e) {
       return dateStr;
     }
@@ -579,436 +553,359 @@ class _TicketDetailScreenState extends ConsumerState<TicketDetailScreen> {
             )
           : Column(
               children: [
-                // Ticket Header
-                Container(
-                  width: double.infinity,
-                  padding: EdgeInsets.all(16),
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    boxShadow: [
-                      BoxShadow(
-                        color: Colors.black.withValues(alpha: 0.05),
-                        blurRadius: 4,
-                        offset: Offset(0, 2),
-                      ),
-                    ],
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        children: [
-                          Expanded(
-                            child: Text(
-                              title,
-                              style: TextStyle(
-                                fontSize: 18,
-                                fontWeight: FontWeight.bold,
-                                color: AppColors.textPrimary,
-                              ),
-                            ),
-                          ),
-                          if (priority != null) ...[
-                            Container(
-                              padding: EdgeInsets.symmetric(
-                                horizontal: 10,
-                                vertical: 5,
-                              ),
-                              decoration: BoxDecoration(
-                                color: _getPriorityColor(
-                                  priority,
-                                ).withValues(alpha: 0.1),
-                                borderRadius: BorderRadius.circular(4),
-                              ),
-                              child: Text(
-                                priority.toUpperCase(),
-                                style: TextStyle(
-                                  fontSize: 11,
-                                  fontWeight: FontWeight.w600,
-                                  color: _getPriorityColor(priority),
-                                ),
-                              ),
-                            ),
-                          ],
-                        ],
-                      ),
-                      SizedBox(height: 12),
-                      Row(
-                        children: [
-                          Icon(
-                            Icons.tag,
-                            size: 16,
-                            color: AppColors.textSecondary,
-                          ),
-                          SizedBox(width: 4),
-                          Text(
-                            ticketNumber,
-                            style: TextStyle(
-                              fontSize: 13,
-                              color: AppColors.textSecondary,
-                              fontFamily: 'monospace',
-                            ),
-                          ),
-                          SizedBox(width: 16),
-                          Icon(
-                            Icons.calendar_today,
-                            size: 16,
-                            color: AppColors.textSecondary,
-                          ),
-                          SizedBox(width: 4),
-                          Text(
-                            _formatDate(createdAt),
-                            style: TextStyle(
-                              fontSize: 13,
-                              color: AppColors.textSecondary,
-                            ),
-                          ),
-                        ],
-                      ),
-                      if (ticketDetails?.requesterName != null) ...[
-                        SizedBox(height: 8),
-                        Row(
-                          children: [
-                            Icon(
-                              Icons.person,
-                              size: 16,
-                              color: AppColors.textSecondary,
-                            ),
-                            SizedBox(width: 4),
-                            Text(
-                              'Created by: ${ticketDetails!.requesterName}',
-                              style: TextStyle(
-                                fontSize: 13,
-                                color: AppColors.textSecondary,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ],
-                      if (ticketDetails?.assigneeName != null) ...[
-                        SizedBox(height: 4),
-                        Row(
-                          children: [
-                            Icon(
-                              Icons.person_outline,
-                              size: 16,
-                              color: AppColors.textSecondary,
-                            ),
-                            SizedBox(width: 4),
-                            Text(
-                              'Assigned to: ${ticketDetails!.assigneeName}',
-                              style: TextStyle(
-                                fontSize: 13,
-                                color: AppColors.textSecondary,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ],
-                      SizedBox(height: 12),
-                      Container(
-                        padding: EdgeInsets.symmetric(
-                          horizontal: 12,
-                          vertical: 6,
-                        ),
-                        decoration: BoxDecoration(
-                          color: _getStatusColor(status).withValues(alpha: 0.1),
-                          borderRadius: BorderRadius.circular(20),
-                          border: Border.all(
-                            color: _getStatusColor(
-                              status,
-                            ).withValues(alpha: 0.3),
-                          ),
-                        ),
-                        child: Text(
-                          _formatStatus(status),
-                          style: TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.w600,
-                            color: _getStatusColor(status),
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-
-                // Description Section
-                if (ticketDetails?.description != null)
-                  Container(
-                    width: double.infinity,
-                    margin: EdgeInsets.all(16),
-                    padding: EdgeInsets.all(16),
-                    decoration: BoxDecoration(
-                      color: Colors.white,
-                      borderRadius: BorderRadius.circular(10),
-                      border: Border.all(color: AppColors.border),
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'Description',
-                          style: TextStyle(
-                            fontSize: 14,
-                            fontWeight: FontWeight.w600,
-                            color: AppColors.textPrimary,
-                          ),
-                        ),
-                        SizedBox(height: 8),
-                        Text(
-                          ticketDetails!.description!,
-                          style: TextStyle(
-                            fontSize: 14,
-                            color: AppColors.textPrimary,
-                            height: 1.5,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-
-                // Images Section
-                if (images.isNotEmpty)
-                  Container(
-                    width: double.infinity,
-                    margin: EdgeInsets.symmetric(horizontal: 16),
-                    padding: EdgeInsets.all(16),
-                    decoration: BoxDecoration(
-                      color: Colors.white,
-                      borderRadius: BorderRadius.circular(10),
-                      border: Border.all(color: AppColors.border),
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
-                          children: [
-                            Icon(
-                              Icons.attach_file,
-                              size: 16,
-                              color: AppColors.primary,
-                            ),
-                            SizedBox(width: 6),
-                            Text(
-                              'Attachments (${images.length})',
-                              style: TextStyle(
-                                fontSize: 14,
-                                fontWeight: FontWeight.w600,
-                                color: AppColors.textPrimary,
-                              ),
-                            ),
-                          ],
-                        ),
-                        SizedBox(height: 12),
-                        SizedBox(
-                          height: 100,
-                          child: ListView.builder(
-                            scrollDirection: Axis.horizontal,
-                            itemCount: images.length,
-                            itemBuilder: (context, index) {
-                              final image = images[index];
-                              return GestureDetector(
-                                onTap: () => _showImageDialog(image),
-                                child: Container(
-                                  margin: EdgeInsets.only(right: 8),
-                                  child: ClipRRect(
-                                    borderRadius: BorderRadius.circular(8),
-                                    child: image['type'] == 'url'
-                                        ? Image.network(
-                                            image['url']!,
-                                            width: 100,
-                                            height: 100,
-                                            fit: BoxFit.cover,
-                                            loadingBuilder: (context, child, progress) {
-                                              if (progress == null) {
-                                                return child;
-                                              }
-                                              return Container(
-                                                width: 100,
-                                                height: 100,
-                                                color: Colors.grey[200],
-                                                child: Center(
-                                                  child: CircularProgressIndicator(
-                                                    strokeWidth: 2,
-                                                    value:
-                                                        progress.expectedTotalBytes !=
-                                                            null
-                                                        ? progress.cumulativeBytesLoaded /
-                                                              progress
-                                                                  .expectedTotalBytes!
-                                                        : null,
-                                                  ),
-                                                ),
-                                              );
-                                            },
-                                            errorBuilder:
-                                                (context, error, stack) {
-                                                  return Container(
-                                                    width: 100,
-                                                    height: 100,
-                                                    color: Colors.grey[300],
-                                                    child: Icon(
-                                                      Icons.error,
-                                                      color: Colors.red,
-                                                    ),
-                                                  );
-                                                },
-                                          )
-                                        : Image.memory(
-                                            base64Decode(image['data']!),
-                                            width: 100,
-                                            height: 100,
-                                            fit: BoxFit.cover,
-                                          ),
-                                  ),
-                                ),
-                              );
-                            },
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-
-                SizedBox(height: 16),
-
-                // Messages Section
                 Expanded(
-                  child: comments.isEmpty
-                      ? Center(
-                          child: Column(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              Icon(
-                                Icons.chat_bubble_outline,
-                                size: 60,
-                                color: AppColors.textSecondary.withValues(
-                                  alpha: 0.5,
-                                ),
+                  child: ListView(
+                    controller: _scrollController,
+                    padding: const EdgeInsets.fromLTRB(16, 8, 16, 20),
+                    children: [
+                      Card(
+                        margin: EdgeInsets.zero,
+                        clipBehavior: Clip.antiAlias,
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            Container(
+                              padding: const EdgeInsets.fromLTRB(
+                                16,
+                                16,
+                                16,
+                                14,
                               ),
-                              SizedBox(height: 16),
-                              Text(
-                                'No comments yet',
-                                style: TextStyle(
-                                  fontSize: 14,
-                                  color: AppColors.textSecondary,
-                                ),
-                              ),
-                            ],
-                          ),
-                        )
-                      : ListView.builder(
-                          controller: _scrollController,
-                          padding: EdgeInsets.all(16),
-                          itemCount: comments.length,
-                          itemBuilder: (context, index) {
-                            final comment = comments[index];
-                            return Container(
-                              margin: EdgeInsets.only(bottom: 12),
-                              padding: EdgeInsets.all(12),
                               decoration: BoxDecoration(
-                                color: Colors.white,
-                                borderRadius: BorderRadius.circular(10),
-                                border: Border.all(color: AppColors.border),
+                                gradient: AppColors.brandWash,
                               ),
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
-                                  Row(
+                                  Wrap(
+                                    spacing: 12,
+                                    runSpacing: 4,
                                     children: [
-                                      Icon(
-                                        Icons.person,
-                                        size: 16,
-                                        color: AppColors.primary,
-                                      ),
-                                      SizedBox(width: 6),
                                       Text(
-                                        comment.createdBy ?? 'Unknown',
-                                        style: TextStyle(
+                                        ticketNumber,
+                                        style: const TextStyle(
+                                          fontWeight: FontWeight.bold,
+                                          color: AppColors.link,
                                           fontSize: 13,
-                                          fontWeight: FontWeight.w600,
-                                          color: AppColors.textPrimary,
                                         ),
                                       ),
-                                      Spacer(),
                                       Text(
-                                        _formatDate(comment.createdAt),
-                                        style: TextStyle(
-                                          fontSize: 11,
+                                        _formatDate(createdAt),
+                                        style: const TextStyle(
+                                          fontSize: 13,
                                           color: AppColors.textSecondary,
                                         ),
                                       ),
                                     ],
                                   ),
-                                  SizedBox(height: 8),
+                                  const SizedBox(height: 8),
                                   Text(
-                                    comment.comment ?? '',
-                                    style: TextStyle(
-                                      fontSize: 14,
-                                      color: AppColors.textPrimary,
-                                      height: 1.4,
-                                    ),
+                                    title,
+                                    style: Theme.of(
+                                      context,
+                                    ).textTheme.titleLarge,
                                   ),
-                                  if (comment.images.isNotEmpty)
-                                    Padding(
-                                      padding: const EdgeInsets.only(top: 8),
-                                      child: SizedBox(
-                                        height: 90,
-                                        child: ListView.builder(
-                                          scrollDirection: Axis.horizontal,
-                                          itemCount: comment.images.length,
-                                          itemBuilder: (context, i) {
-                                            final image = _ticketImage(
-                                              comment.images[i],
-                                            );
-                                            return GestureDetector(
-                                              onTap: () =>
-                                                  _showImageDialog(image),
-                                              child: Padding(
-                                                padding: const EdgeInsets.only(
-                                                  right: 8,
-                                                ),
-                                                child: ClipRRect(
-                                                  borderRadius:
-                                                      BorderRadius.circular(8),
-                                                  child: image['type'] == 'url'
-                                                      ? Image.network(
-                                                          image['url']!,
-                                                          width: 90,
-                                                          height: 90,
-                                                          fit: BoxFit.cover,
-                                                          errorBuilder: (_, _, _) =>
-                                                              const SizedBox.square(
-                                                                dimension: 90,
-                                                                child: Icon(
-                                                                  Icons
-                                                                      .broken_image,
-                                                                ),
-                                                              ),
-                                                        )
-                                                      : Image.memory(
-                                                          base64Decode(
-                                                            image['data']!,
-                                                          ),
-                                                          width: 90,
-                                                          height: 90,
-                                                          fit: BoxFit.cover,
-                                                        ),
-                                                ),
-                                              ),
-                                            );
-                                          },
+                                ],
+                              ),
+                            ),
+                            Padding(
+                              padding: const EdgeInsets.all(16),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Wrap(
+                                    spacing: 6,
+                                    runSpacing: 6,
+                                    children: [
+                                      _tag(
+                                        toBeginningOfSentenceCase(
+                                          status.replaceAll(
+                                            RegExp('[-_]'),
+                                            ' ',
+                                          ),
                                         ),
+                                        switch (status.toLowerCase()) {
+                                          'completed' ||
+                                          'validated' ||
+                                          'resolved' => AppColors.success,
+                                          'pending' => const Color(0xff8a520c),
+                                          _ => AppColors.link,
+                                        },
+                                      ),
+                                      if (priority != null &&
+                                          priority.trim().isNotEmpty)
+                                        _tag(
+                                          '$priority priority',
+                                          priority.toLowerCase() == 'high'
+                                              ? AppColors.error
+                                              : AppColors.textSecondary,
+                                        ),
+                                    ],
+                                  ),
+                                  if (ticketDetails?.description
+                                          ?.trim()
+                                          .isNotEmpty ==
+                                      true) ...[
+                                    const SizedBox(height: 12),
+                                    Text(
+                                      ticketDetails!.description!,
+                                      style: const TextStyle(height: 1.5),
+                                    ),
+                                  ],
+                                  if (ticketDetails?.requesterName != null ||
+                                      ticketDetails?.assigneeName != null)
+                                    const Divider(height: 26),
+                                  if (ticketDetails?.requesterName != null)
+                                    Text(
+                                      'Created by ${ticketDetails!.requesterName}',
+                                      style: const TextStyle(
+                                        color: AppColors.textSecondary,
+                                        fontSize: 13,
+                                      ),
+                                    ),
+                                  if (ticketDetails?.assigneeName != null)
+                                    Text(
+                                      'Assigned to ${ticketDetails!.assigneeName}',
+                                      style: const TextStyle(
+                                        color: AppColors.textSecondary,
+                                        fontSize: 13,
                                       ),
                                     ),
                                 ],
                               ),
-                            );
-                          },
+                            ),
+                          ],
                         ),
-                ),
+                      ),
+                      const SizedBox(height: 16),
+                      // Images Section
+                      if (images.isNotEmpty)
+                        Container(
+                          width: double.infinity,
+                          padding: EdgeInsets.all(16),
+                          decoration: BoxDecoration(
+                            color: Colors.white,
+                            borderRadius: BorderRadius.circular(10),
+                            border: Border.all(color: AppColors.border),
+                          ),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Row(
+                                children: [
+                                  Icon(
+                                    Icons.attach_file,
+                                    size: 16,
+                                    color: AppColors.primary,
+                                  ),
+                                  SizedBox(width: 6),
+                                  Text(
+                                    'Attachments (${images.length})',
+                                    style: TextStyle(
+                                      fontSize: 14,
+                                      fontWeight: FontWeight.w600,
+                                      color: AppColors.textPrimary,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              SizedBox(height: 12),
+                              SizedBox(
+                                height: 100,
+                                child: ListView.builder(
+                                  scrollDirection: Axis.horizontal,
+                                  itemCount: images.length,
+                                  itemBuilder: (context, index) {
+                                    final image = images[index];
+                                    return GestureDetector(
+                                      onTap: () => _showImageDialog(image),
+                                      child: Container(
+                                        margin: EdgeInsets.only(right: 8),
+                                        child: ClipRRect(
+                                          borderRadius: BorderRadius.circular(
+                                            8,
+                                          ),
+                                          child: image['type'] == 'url'
+                                              ? Image.network(
+                                                  image['url']!,
+                                                  width: 100,
+                                                  height: 100,
+                                                  fit: BoxFit.cover,
+                                                  loadingBuilder: (context, child, progress) {
+                                                    if (progress == null) {
+                                                      return child;
+                                                    }
+                                                    return Container(
+                                                      width: 100,
+                                                      height: 100,
+                                                      color: Colors.grey[200],
+                                                      child: Center(
+                                                        child: CircularProgressIndicator(
+                                                          strokeWidth: 2,
+                                                          value:
+                                                              progress.expectedTotalBytes !=
+                                                                  null
+                                                              ? progress.cumulativeBytesLoaded /
+                                                                    progress
+                                                                        .expectedTotalBytes!
+                                                              : null,
+                                                        ),
+                                                      ),
+                                                    );
+                                                  },
+                                                  errorBuilder:
+                                                      (context, error, stack) {
+                                                        return Container(
+                                                          width: 100,
+                                                          height: 100,
+                                                          color:
+                                                              Colors.grey[300],
+                                                          child: Icon(
+                                                            Icons.error,
+                                                            color: Colors.red,
+                                                          ),
+                                                        );
+                                                      },
+                                                )
+                                              : Image.memory(
+                                                  base64Decode(image['data']!),
+                                                  width: 100,
+                                                  height: 100,
+                                                  fit: BoxFit.cover,
+                                                ),
+                                        ),
+                                      ),
+                                    );
+                                  },
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
 
+                      SizedBox(height: 16),
+
+                      Text(
+                        'Conversation',
+                        style: Theme.of(context).textTheme.titleMedium,
+                      ),
+                      const SizedBox(height: 12),
+                      if (comments.isEmpty)
+                        const Text(
+                          'No comments yet',
+                          style: TextStyle(color: AppColors.textSecondary),
+                        ),
+                      for (final comment in comments)
+                        Card(
+                          margin: const EdgeInsets.only(bottom: 10),
+                          child: Padding(
+                            padding: const EdgeInsets.all(14),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Row(
+                                  children: [
+                                    const CircleAvatar(
+                                      radius: 16,
+                                      backgroundColor: AppColors.primarySoft,
+                                      child: Icon(
+                                        Icons.person_outline_rounded,
+                                        color: AppColors.link,
+                                        size: 19,
+                                      ),
+                                    ),
+                                    const SizedBox(width: 10),
+                                    Expanded(
+                                      child: Column(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
+                                        children: [
+                                          Text(
+                                            comment.createdBy ?? 'Unknown',
+                                            style: const TextStyle(
+                                              fontWeight: FontWeight.w600,
+                                            ),
+                                          ),
+                                          Text(
+                                            _formatDate(comment.createdAt),
+                                            style: const TextStyle(
+                                              fontSize: 12,
+                                              color: AppColors.textSecondary,
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                                const SizedBox(height: 10),
+                                Text(
+                                  comment.comment ?? '',
+                                  style: TextStyle(
+                                    fontSize: 14,
+                                    color: AppColors.textPrimary,
+                                    height: 1.4,
+                                  ),
+                                ),
+                                if (comment.images.isNotEmpty)
+                                  Padding(
+                                    padding: const EdgeInsets.only(top: 8),
+                                    child: SizedBox(
+                                      height: 90,
+                                      child: ListView.builder(
+                                        scrollDirection: Axis.horizontal,
+                                        itemCount: comment.images.length,
+                                        itemBuilder: (context, i) {
+                                          final image = _ticketImage(
+                                            comment.images[i],
+                                          );
+                                          return GestureDetector(
+                                            onTap: () =>
+                                                _showImageDialog(image),
+                                            child: Padding(
+                                              padding: const EdgeInsets.only(
+                                                right: 8,
+                                              ),
+                                              child: ClipRRect(
+                                                borderRadius:
+                                                    BorderRadius.circular(8),
+                                                child: image['type'] == 'url'
+                                                    ? Image.network(
+                                                        image['url']!,
+                                                        width: 90,
+                                                        height: 90,
+                                                        fit: BoxFit.cover,
+                                                        errorBuilder: (_, _, _) =>
+                                                            const SizedBox.square(
+                                                              dimension: 90,
+                                                              child: Icon(
+                                                                Icons
+                                                                    .broken_image,
+                                                              ),
+                                                            ),
+                                                      )
+                                                    : Image.memory(
+                                                        base64Decode(
+                                                          image['data']!,
+                                                        ),
+                                                        width: 90,
+                                                        height: 90,
+                                                        fit: BoxFit.cover,
+                                                      ),
+                                              ),
+                                            ),
+                                          );
+                                        },
+                                      ),
+                                    ),
+                                  ),
+                              ],
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
                 // Reply Input
                 if (status.toLowerCase() != 'closed' &&
                     status.toLowerCase() != 'validated')

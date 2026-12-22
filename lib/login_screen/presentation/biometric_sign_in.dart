@@ -42,7 +42,7 @@ class BiometricSignIn {
         'Sign in with your password before enabling biometrics.',
       );
     }
-    if (!await _authenticate('Enable biometric sign-in for Autobiz')) {
+    if (!await _authenticate('Enable biometric sign-in for AutoBiz')) {
       return false;
     }
     await _storage.saveBiometricLogin(login);
@@ -64,7 +64,7 @@ class BiometricSignIn {
         'Sign in with your password to open the notification feed.',
       );
     }
-    if (!await _authenticate('Sign in to Autobiz')) return null;
+    if (!await _authenticate('Sign in to AutoBiz')) return null;
     final response = await _client.refreshDataRequest(
       RefreshDataRequest(process: 'au_mobile_user', cmd: 'refresh_data'),
       bearerToken: token,

@@ -5,6 +5,7 @@ import 'dart:async';
 // ignore_for_file: deprecated_member_use
 
 import 'package:autobiz_app/const/app_colors.dart';
+import 'package:autobiz_app/login_screen/view/auth_header_icon.dart';
 import 'package:autobiz_app/login_screen/otp_screen/presentation/model/resend_otp_request.dart';
 import 'package:autobiz_app/login_screen/otp_screen/presentation/notifier/resend_otp_notifier.dart';
 import 'package:autobiz_app/login_screen/reset_password/view/reset_password_screen.dart';
@@ -238,20 +239,21 @@ class _OTPVerificationPasswordResetScreenState
 
   Widget _buildOTPField(int index) {
     return Container(
-      width: 40,
+      width: 46,
       height: 50,
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(12),
         border: Border.all(
           color: _otpControllers[index].text.isNotEmpty
-              ? AppColors.primary
+              ? AppColors.link
               : AppColors.border,
           width: 2,
         ),
         color: _otpControllers[index].text.isNotEmpty
-            ? AppColors.primary.withOpacity(0.1)
+            ? AppColors.primarySoft
             : Colors.white,
       ),
+      alignment: Alignment.center,
       child: TextFormField(
         controller: _otpControllers[index],
         focusNode: _focusNodes[index],
@@ -337,33 +339,7 @@ class _OTPVerificationPasswordResetScreenState
                           builder: (context, value, child) {
                             return Transform.scale(
                               scale: value,
-                              child: Container(
-                                width: 100,
-                                height: 100,
-                                decoration: BoxDecoration(
-                                  gradient: const LinearGradient(
-                                    colors: [
-                                      AppColors.primary,
-                                      AppColors.secondary,
-                                    ],
-                                    begin: Alignment.topLeft,
-                                    end: Alignment.bottomRight,
-                                  ),
-                                  shape: BoxShape.circle,
-                                  boxShadow: [
-                                    BoxShadow(
-                                      color: AppColors.primary.withOpacity(0.3),
-                                      blurRadius: 20,
-                                      offset: const Offset(0, 8),
-                                    ),
-                                  ],
-                                ),
-                                child: const Icon(
-                                  Icons.security,
-                                  color: Colors.white,
-                                  size: 50,
-                                ),
-                              ),
+                              child: const AuthHeaderIcon(Icons.security),
                             );
                           },
                         ),
@@ -371,7 +347,9 @@ class _OTPVerificationPasswordResetScreenState
                         Text(
                           'Enter Verification Code',
                           style: TextStyle(
-                            fontSize: size.width * 0.065,
+                            fontSize: (size.width * 0.065)
+                                .clamp(20.0, 26.0)
+                                .toDouble(),
                             fontWeight: FontWeight.bold,
                             color: AppColors.textPrimary,
                           ),
@@ -408,15 +386,18 @@ class _OTPVerificationPasswordResetScreenState
 
                   // OTP Input Card
                   Container(
-                    padding: const EdgeInsets.all(30),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 14,
+                      vertical: 22,
+                    ),
                     margin: const EdgeInsets.symmetric(horizontal: 10),
                     decoration: BoxDecoration(
                       color: Colors.white,
                       borderRadius: BorderRadius.circular(20),
                       boxShadow: [
                         BoxShadow(
-                          color: Colors.black.withOpacity(0.1),
-                          blurRadius: 20,
+                          color: Colors.black.withOpacity(0.04),
+                          blurRadius: 10,
                           offset: const Offset(0, 10),
                         ),
                       ],
@@ -428,7 +409,14 @@ class _OTPVerificationPasswordResetScreenState
                           mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                           children: List.generate(
                             6,
-                            (index) => _buildOTPField(index),
+                            (index) => Flexible(
+                              child: Padding(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 2,
+                                ),
+                                child: _buildOTPField(index),
+                              ),
+                            ),
                           ),
                         ),
 
@@ -447,7 +435,7 @@ class _OTPVerificationPasswordResetScreenState
                             borderRadius: BorderRadius.circular(15),
                             boxShadow: [
                               BoxShadow(
-                                color: AppColors.primary.withOpacity(0.4),
+                                color: AppColors.primary.withOpacity(0.12),
                                 blurRadius: 15,
                                 offset: const Offset(0, 8),
                               ),
@@ -572,15 +560,17 @@ class _OTPVerificationPasswordResetScreenState
                     padding: const EdgeInsets.all(20),
                     margin: const EdgeInsets.symmetric(horizontal: 10),
                     decoration: BoxDecoration(
-                      color: Colors.blue.withOpacity(0.1),
+                      color: AppColors.link.withOpacity(0.1),
                       borderRadius: BorderRadius.circular(15),
-                      border: Border.all(color: Colors.blue.withOpacity(0.3)),
+                      border: Border.all(
+                        color: AppColors.link.withOpacity(0.3),
+                      ),
                     ),
                     child: Row(
                       children: [
                         const Icon(
                           Icons.info_outline,
-                          color: Colors.blue,
+                          color: AppColors.link,
                           size: 20,
                         ),
                         const SizedBox(width: 12),
@@ -593,7 +583,7 @@ class _OTPVerificationPasswordResetScreenState
                                 style: TextStyle(
                                   fontSize: 14,
                                   fontWeight: FontWeight.w600,
-                                  color: Colors.blue.shade700,
+                                  color: AppColors.link,
                                 ),
                               ),
                               const SizedBox(height: 4),
@@ -601,7 +591,7 @@ class _OTPVerificationPasswordResetScreenState
                                 'The verification code may be in your spam or junk folder.',
                                 style: TextStyle(
                                   fontSize: 13,
-                                  color: Colors.blue.shade600,
+                                  color: AppColors.link,
                                 ),
                               ),
                             ],

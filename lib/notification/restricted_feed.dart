@@ -1,3 +1,5 @@
+import 'package:autobiz_app/const/app_colors.dart';
+import 'package:intl/intl.dart';
 import 'package:autobiz_app/data/api_client.dart';
 import 'package:autobiz_app/data/local_data_storage.dart';
 import 'package:autobiz_app/login_screen/view/login_screen.dart';
@@ -65,16 +67,34 @@ class RestrictedFeed extends ConsumerWidget {
           data: (items) => items.isEmpty
               ? const Center(child: Text('No notifications yet.'))
               : ListView.builder(
+                  padding: const EdgeInsets.all(16),
                   itemCount: items.length,
                   itemBuilder: (_, i) {
                     final item = items[i];
-                    return ListTile(
-                      title: Text(item['title']?.toString() ?? 'Notification'),
-                      subtitle: Text(
-                        [
-                          item['body'],
-                          item['created_at'],
-                        ].whereType<String>().join('\n'),
+                    final raw = item['created_at']?.toString() ?? '';
+                    final date = DateTime.tryParse(raw);
+                    return Card(
+                      margin: const EdgeInsets.only(bottom: 10),
+                      child: ListTile(
+                        leading: const CircleAvatar(
+                          backgroundColor: AppColors.primarySoft,
+                          foregroundColor: AppColors.link,
+                          child: Icon(Icons.notifications_none_rounded),
+                        ),
+                        title: Text(
+                          item['title']?.toString() ?? 'Notification',
+                        ),
+                        subtitle: Text(
+                          [
+                            item['body'],
+                            if (raw.isNotEmpty)
+                              date == null
+                                  ? raw
+                                  : DateFormat(
+                                      'd MMM y · HH:mm',
+                                    ).format(date.toLocal()),
+                          ].whereType<String>().join('\n'),
+                        ),
                       ),
                     );
                   },

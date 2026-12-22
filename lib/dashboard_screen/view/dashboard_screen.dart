@@ -1551,6 +1551,7 @@
 // }
 // ignore_for_file: deprecated_member_use, use_build_context_synchronously
 
+import 'package:autobiz_app/transaction_screen/view/wallet_entry.dart';
 import 'package:autobiz_app/arena/view/widgets/arena_campaign_card.dart';
 import 'package:autobiz_app/arena/view/widgets/marketplace_button.dart';
 import 'package:autobiz_app/core/widgets/top_snack_bar.dart';
@@ -1564,7 +1565,7 @@ import 'package:autobiz_app/dashboard_screen/view/profile_screen.dart';
 import 'package:autobiz_app/data/local_data_storage.dart';
 import 'package:autobiz_app/notification/notification_notifier.dart';
 import 'package:autobiz_app/notification/notification_screen.dart';
-import 'package:autobiz_app/tickets/views/tickets_screen.dart';
+import 'package:autobiz_app/dashboard_screen/view/wallet_overview.dart';
 import 'package:autobiz_app/transaction_screen/presentation/model/get_history_request.dart';
 import 'package:autobiz_app/transaction_screen/presentation/notifier/get_history_notifier.dart';
 import 'package:autobiz_app/transaction_screen/presentation/notifier/recent_history_notifier.dart';
@@ -1577,18 +1578,10 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 class DashboardScreen extends ConsumerStatefulWidget {
-  const DashboardScreen({
-    super.key,
-    this.onWebsites,
-    this.onMarketplace,
-    this.onTransactions,
-    this.onSupport,
-  });
+  const DashboardScreen({super.key, this.onWebsites, this.onTransactions});
 
   final VoidCallback? onWebsites;
-  final VoidCallback? onMarketplace;
   final VoidCallback? onTransactions;
-  final VoidCallback? onSupport;
 
   @override
   ConsumerState<DashboardScreen> createState() => _DashboardScreenState();
@@ -1661,54 +1654,52 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
     }
   }
 
-  void _handleLogout() {
-    showDialog(
+  Future<void> _accountMenu() async {
+    final action = await showModalBottomSheet<String>(
       context: context,
-      builder: (BuildContext context) {
-        return AlertDialog(
-          title: Text('Account Actions'),
-          content: Text('What would you like to do?'),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(10),
+      useSafeArea: true,
+      isScrollControlled: true,
+      builder: (sheet) => SafeArea(
+        top: false,
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(8, 0, 8, 16),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              ListTile(
+                leading: const Icon(Icons.person_outline_rounded),
+                title: const Text('Profile'),
+                trailing: const Icon(Icons.chevron_right_rounded),
+                onTap: () => Navigator.pop(sheet, 'profile'),
+              ),
+              ListTile(
+                leading: const Icon(Icons.logout_rounded),
+                title: const Text('Logout'),
+                onTap: () => Navigator.pop(sheet, 'logout'),
+              ),
+              const Divider(indent: 16, endIndent: 16),
+              ListTile(
+                leading: const Icon(Icons.delete_outline_rounded),
+                title: const Text('Delete account'),
+                textColor: AppColors.error,
+                iconColor: AppColors.error,
+                onTap: () => Navigator.pop(sheet, 'delete'),
+              ),
+            ],
           ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.of(context).pop(),
-              child: Text(
-                'Cancel',
-                style: TextStyle(color: AppColors.textSecondary),
-              ),
-            ),
-            TextButton(
-              onPressed: () {
-                Navigator.of(context).pop();
-                _showDeleteAccountDialog();
-              },
-              child: Text(
-                'Delete Account',
-                style: TextStyle(
-                  color: Colors.red,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-            ),
-            TextButton(
-              onPressed: () {
-                Navigator.of(context).pop();
-                _signOut();
-              },
-              child: Text(
-                'Logout',
-                style: TextStyle(
-                  color: AppColors.primary,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-            ),
-          ],
-        );
-      },
+        ),
+      ),
     );
+    if (!mounted) return;
+    if (action == 'profile') {
+      Navigator.of(
+        context,
+      ).push(MaterialPageRoute(builder: (_) => const ProfileScreen()));
+    } else if (action == 'logout') {
+      await _signOut();
+    } else if (action == 'delete') {
+      _showDeleteAccountDialog();
+    }
   }
 
   void _showDeleteAccountDialog() {
@@ -1926,219 +1917,122 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
   }
 
   Widget _buildAccountCard(Map<String, dynamic> account) {
-    return Container(
-      padding: EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: AppColors.border),
-      ),
-      child: Row(
+    final number = account['account_number']?.toString().trim() ?? '';
+    return ListTile(
+      contentPadding: EdgeInsets.zero,
+      title: Text(account['bank_name']?.toString() ?? 'Bank account'),
+      subtitle: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  account['bank_name']?.toString() ?? 'Unknown Bank',
-                  style: TextStyle(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w600,
-                    color: AppColors.textPrimary,
-                  ),
-                  overflow: TextOverflow.ellipsis,
-                ),
-                SizedBox(height: 4),
-                Text(
-                  account['account_number']?.toString() ?? 'N/A',
-                  style: TextStyle(
-                    fontFamily: 'monospace',
-                    fontSize: 14,
-                    color: AppColors.textPrimary,
-                    fontWeight: FontWeight.w500,
-                  ),
-                ),
-                if (account['customer_name'] != null) ...[
-                  SizedBox(height: 2),
-                  Text(
-                    account['customer_name'].toString(),
-                    style: TextStyle(
-                      fontSize: 12,
-                      color: AppColors.textSecondary,
-                    ),
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                ],
-                if (account['payment_gateway'] != null) ...[
-                  SizedBox(height: 8),
-                  Container(
-                    padding: EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                    decoration: BoxDecoration(
-                      color: AppColors.primary.withOpacity(0.1),
-                      borderRadius: BorderRadius.circular(4),
-                    ),
-                    child: Text(
-                      account['payment_gateway'].toString(),
-                      style: TextStyle(
-                        fontSize: 10,
-                        color: AppColors.primary,
-                        fontWeight: FontWeight.w500,
-                      ),
-                    ),
-                  ),
-                ],
-              ],
+          SelectableText(
+            number.isEmpty ? 'Number unavailable' : number,
+            style: const TextStyle(
+              fontSize: 21,
+              fontWeight: FontWeight.w700,
+              letterSpacing: 1,
             ),
           ),
-          if (account['account_number'] != null)
-            GestureDetector(
-              onTap: () async {
+          for (final field in ['customer_name', 'payment_gateway'])
+            if (account[field] != null) Text(account[field].toString()),
+        ],
+      ),
+      trailing: number.isEmpty
+          ? null
+          : IconButton.filledTonal(
+              tooltip: 'Copy account number',
+              icon: const Icon(Icons.copy_rounded, size: 20),
+              onPressed: () async {
                 try {
-                  await Clipboard.setData(
-                    ClipboardData(text: account['account_number'].toString()),
-                  );
+                  await Clipboard.setData(ClipboardData(text: number));
                   if (mounted) {
                     showTopSnackBar(
                       context,
-                      SnackBar(
-                        content: Row(
-                          children: [
-                            Icon(
-                              Icons.check_circle,
-                              color: Colors.white,
-                              size: 20,
-                            ),
-                            SizedBox(width: 8),
-                            Expanded(
-                              child: Text(
-                                'Account number copied to clipboard!',
-                              ),
-                            ),
-                          ],
-                        ),
-                        duration: Duration(seconds: 2),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(8),
-                        ),
-                      ),
+                      const SnackBar(content: Text('Account number copied')),
                       isSuccess: true,
                     );
                   }
-                } catch (e) {
+                } catch (_) {
                   if (mounted) {
                     showTopSnackBar(
                       context,
-                      SnackBar(content: Text('Failed to copy account number')),
+                      const SnackBar(
+                        content: Text('Could not copy account number'),
+                      ),
                       isSuccess: false,
                     );
                   }
                 }
               },
-              child: Container(
-                padding: EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                decoration: BoxDecoration(
-                  color: AppColors.success,
-                  borderRadius: BorderRadius.circular(6),
-                ),
-                child: Text(
-                  'Copy',
-                  style: TextStyle(
-                    fontSize: 12,
-                    color: Colors.white,
-                    fontWeight: FontWeight.w500,
-                  ),
-                ),
-              ),
             ),
-        ],
-      ),
     );
   }
 
-  // Helper method to get transaction icon based on purpose and process
-  IconData _getTransactionIcon(Map<String, dynamic> transaction) {
-    String? purpose = transaction['purpose']?.toString().toLowerCase() ?? '';
-    String? process = transaction['process']?.toString().toLowerCase() ?? '';
-
-    // Check process type first
-    if (process.contains('in')) {
-      return Icons.account_balance_wallet; // Money coming in
-    } else if (process.contains('out')) {
-      return Icons.payment; // Money going out
-    }
-
-    // Check purpose keywords
-    if (purpose.contains('mtn') ||
-        purpose.contains('airtel') ||
-        purpose.contains('glo') ||
-        purpose.contains('9mobile')) {
-      return Icons.phone_android; // Airtime/Data
-    } else if (purpose.contains('domain')) {
-      return Icons.domain;
-    } else if (purpose.contains('hosting')) {
-      return Icons.cloud;
-    } else if (purpose.contains('ssl') || purpose.contains('security')) {
-      return Icons.security;
-    } else if (purpose.contains('email')) {
-      return Icons.email;
-    } else if (purpose.contains('funding') || purpose.contains('deposit')) {
-      return Icons.account_balance_wallet;
-    } else if (purpose.contains('payment') || purpose.contains('transaction')) {
-      return Icons.payment;
-    } else if (purpose.contains('refund')) {
-      return Icons.refresh;
-    }
-
-    return Icons.receipt; // Default icon
-  }
-
-  Widget _buildNotificationBell(int unreadCount) {
-    return Container(
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: AppColors.border),
-      ),
-      child: Stack(
-        clipBehavior: Clip.none,
-        children: [
-          IconButton(
-            onPressed: _openNotifications,
-            icon: const Icon(
-              Icons.notifications_outlined,
-              color: AppColors.indigoInk,
-              size: 22,
+  Widget _header(String? name, int unread) {
+    final initials = (name ?? '')
+        .split(RegExp(r'\s+'))
+        .where((word) => word.isNotEmpty)
+        .take(2)
+        .map((word) => word.characters.first)
+        .join()
+        .toUpperCase();
+    return Row(
+      children: [
+        Image.asset(
+          'assets/images/brand_mark.png',
+          width: 32,
+          height: 32,
+          fit: BoxFit.contain,
+          excludeFromSemantics: true,
+        ),
+        const SizedBox(width: 7),
+        const Expanded(
+          child: Text(
+            'AutoBiz',
+            style: TextStyle(
+              fontSize: 21,
+              fontWeight: FontWeight.w800,
+              letterSpacing: -0.8,
             ),
-            tooltip: 'Notifications',
           ),
-          if (unreadCount > 0)
-            Positioned(
-              top: 4,
-              right: 4,
-              child: IgnorePointer(
-                child: Container(
-                  constraints: BoxConstraints(minWidth: 16, minHeight: 16),
-                  padding: EdgeInsets.symmetric(horizontal: 4),
-                  decoration: BoxDecoration(
-                    color: Colors.red,
-                    borderRadius: BorderRadius.circular(8),
-                    border: Border.all(color: Colors.white, width: 1),
-                  ),
-                  child: Center(
+        ),
+        IconButton(
+          onPressed: _openNotifications,
+          tooltip: 'Notifications',
+          icon: Badge.count(
+            count: unread,
+            isLabelVisible: unread > 0,
+            backgroundColor: AppColors.link,
+            child: const Icon(Icons.notifications_none_rounded, size: 26),
+          ),
+        ),
+        const SizedBox(width: 4),
+        IconButton(
+          tooltip: 'Account menu',
+          onPressed: _accountMenu,
+          padding: const EdgeInsets.all(4),
+          icon: Container(
+            width: 40,
+            height: 40,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              gradient: AppColors.brandWash,
+              shape: BoxShape.circle,
+            ),
+            child: initials.isEmpty
+                ? const Icon(Icons.person_outline)
+                : FittedBox(
                     child: Text(
-                      unreadCount > 9 ? '9+' : '$unreadCount',
-                      style: TextStyle(
-                        color: Colors.white,
-                        fontSize: 9,
-                        fontWeight: FontWeight.bold,
+                      initials,
+                      style: const TextStyle(
+                        fontWeight: FontWeight.w700,
+                        fontSize: 14,
+                        color: AppColors.ink,
                       ),
                     ),
                   ),
-                ),
-              ),
-            ),
-        ],
-      ),
+          ),
+        ),
+      ],
     );
   }
 
@@ -2161,7 +2055,8 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
     final transactions = <Map<String, dynamic>>[];
     for (final row in [
       ...?recent.recentHistoryResponse?.data,
-      ...?history.getHistoryResponse?.data,
+      if (history.getHistoryResponse?.archiveMonth == null)
+        ...?history.getHistoryResponse?.data,
     ].whereType<Map<String, dynamic>>()) {
       final alreadyShown = transactions.any((entry) {
         final id = row['wt_id'] ?? row['wallet_id'];
@@ -2191,128 +2086,86 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
               SliverToBoxAdapter(
                 child: Center(
                   child: ConstrainedBox(
-                    constraints: const BoxConstraints(maxWidth: 1120),
+                    constraints: const BoxConstraints(maxWidth: 760),
                     child: Padding(
                       padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
-                          Row(
-                            children: [
-                              Expanded(
-                                child: Text(
-                                  'Autobiz',
-                                  style: Theme.of(context).textTheme.titleLarge,
-                                ),
+                          _header(displayName, unread),
+                          const SizedBox(height: 20),
+                          if (displayName != null && displayName.isNotEmpty)
+                            const Text(
+                              'Welcome back',
+                              style: TextStyle(
+                                color: AppColors.textSecondary,
+                                fontSize: 14,
                               ),
-                              _buildNotificationBell(unread),
-                              IconButton(
-                                tooltip: 'Profile',
-                                icon: const Icon(Icons.account_circle_outlined),
-                                onPressed: () => Navigator.of(context).push(
-                                  MaterialPageRoute<void>(
-                                    builder: (_) => const ProfileScreen(),
-                                  ),
-                                ),
-                              ),
-                              const SizedBox(width: 6),
-                              IconButton(
-                                onPressed: _handleLogout,
-                                tooltip: 'Logout',
-                                icon: const Icon(Icons.logout_rounded),
-                              ),
-                            ],
-                          ),
-                          const SizedBox(height: 16),
+                            ),
+                          const SizedBox(height: 2),
                           Text(
                             displayName == null || displayName.isEmpty
                                 ? 'Welcome back'
-                                : 'Welcome back, $displayName',
-                            style: Theme.of(context).textTheme.headlineSmall,
+                                : displayName,
+                            style: Theme.of(context).textTheme.headlineSmall
+                                ?.copyWith(
+                                  fontWeight: FontWeight.w800,
+                                  letterSpacing: -0.8,
+                                ),
                           ),
-                          const SizedBox(height: 14),
-                          _walletOverview(balance, spent),
-                          const SizedBox(height: 22),
-                          _sectionHeading('Services'),
-                          const SizedBox(height: 10),
+                          const SizedBox(height: 18),
+                          WalletOverview(
+                            balance: balance,
+                            spent: spent,
+                            onFund: () => _showFunding(
+                              accounts,
+                              verified:
+                                  account?.kyc?.isBvnVerified == 'yes' ||
+                                  account?.kyc?.isNinVerified == 'yes',
+                            ),
+                          ),
+                          const SizedBox(height: 16),
                           LayoutBuilder(
                             builder: (context, constraints) {
-                              final columns = switch (constraints.maxWidth) {
-                                >= 720 => 4,
-                                >= 285 => 2,
-                                _ => 1,
-                              };
-                              const gap = 10.0;
-                              final width =
-                                  (constraints.maxWidth - gap * (columns - 1)) /
-                                  columns;
+                              final stack =
+                                  constraints.maxWidth < 298 ||
+                                  MediaQuery.textScalerOf(context).scale(16) >
+                                      19;
+                              final width = stack
+                                  ? constraints.maxWidth
+                                  : (constraints.maxWidth - 12) / 2;
                               return Wrap(
-                                spacing: gap,
-                                runSpacing: gap,
+                                spacing: 12,
+                                runSpacing: 12,
                                 children: [
-                                  SizedBox(
-                                    width: width,
-                                    child: _serviceCard(
-                                      icon: Icons.language,
-                                      title: 'Websites',
-                                      subtitle:
-                                          '${account?.connectedWebsites ?? 0} connected',
-                                      onTap: () => _open(
-                                        widget.onWebsites,
-                                        const WebsitesScreen(),
-                                      ),
+                                  _shortcut(
+                                    width,
+                                    Icons.language_rounded,
+                                    'Websites',
+                                    '${account?.connectedWebsites ?? 0} connected',
+                                    const Color(0xFFE1F5F6),
+                                    const Color(0xFF006C78),
+                                    () => _open(
+                                      widget.onWebsites,
+                                      const WebsitesScreen(),
                                     ),
                                   ),
-                                  SizedBox(
-                                    width: width,
-                                    child: _serviceCard(
-                                      icon: Icons.storefront_outlined,
-                                      title: 'Market place',
-                                      subtitle: 'Autobiz Arena',
-                                      onTap: () => _open(
-                                        widget.onMarketplace,
-                                        const MarketplaceScreen(),
-                                      ),
-                                    ),
-                                  ),
-                                  SizedBox(
-                                    width: width,
-                                    child: _serviceCard(
-                                      icon: Icons.receipt_long_outlined,
-                                      title: 'Activity',
-                                      subtitle: 'Wallet history',
-                                      onTap: () => _open(
-                                        widget.onTransactions,
-                                        const TransactionsScreen(),
-                                      ),
-                                    ),
-                                  ),
-                                  SizedBox(
-                                    width: width,
-                                    child: _serviceCard(
-                                      icon: Icons.support_agent_outlined,
-                                      title: 'Support',
-                                      subtitle: 'Manage tickets',
-                                      onTap: () => _open(
-                                        widget.onSupport,
-                                        const TicketsScreen(),
-                                      ),
-                                    ),
+                                  _shortcut(
+                                    width,
+                                    Icons.storefront_outlined,
+                                    'Marketplace',
+                                    'AutoBiz Arena',
+                                    AppColors.primarySoft,
+                                    AppColors.link,
+                                    () =>
+                                        _open(null, const MarketplaceScreen()),
                                   ),
                                 ],
                               );
                             },
                           ),
-                          const SizedBox(height: 14),
+                          const SizedBox(height: 16),
                           const ArenaCampaignCard(),
-                          const SizedBox(height: 12),
-                          _walletAccounts(
-                            accounts,
-                            verified:
-                                account?.kyc?.isBvnVerified == 'yes' ||
-                                account?.kyc?.isNinVerified == 'yes',
-                          ),
-                          const SizedBox(height: 24),
                           Row(
                             children: [
                               Expanded(
@@ -2350,7 +2203,10 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
                                         indent: 16,
                                         endIndent: 16,
                                       ),
-                                    _transactionRow(transaction),
+                                    WalletEntryTile(
+                                      WalletEntry(transaction),
+                                      showDate: true,
+                                    ),
                                   ],
                               ],
                             ),
@@ -2381,198 +2237,117 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
   Widget _sectionHeading(String label) =>
       Text(label, style: Theme.of(context).textTheme.titleLarge);
 
-  Widget _walletOverview(String balance, String spent) => Container(
-    padding: const EdgeInsets.fromLTRB(18, 16, 18, 14),
-    decoration: BoxDecoration(
+  Widget _shortcut(
+    double width,
+    IconData icon,
+    String title,
+    String subtitle,
+    Color background,
+    Color accent,
+    VoidCallback onTap,
+  ) => SizedBox(
+    width: width,
+    child: Material(
+      color: background,
       borderRadius: BorderRadius.circular(20),
-      gradient: const LinearGradient(
-        begin: Alignment.topLeft,
-        end: Alignment.bottomRight,
-        colors: [AppColors.indigoInk, AppColors.secondary],
-      ),
-    ),
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        const Row(
-          children: [
-            Expanded(
-              child: Text(
-                'Wallet balance',
-                style: TextStyle(
-                  color: AppColors.primarySoft,
-                  fontWeight: FontWeight.w600,
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.all(15),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Icon(icon, color: accent, size: 25),
+                  Icon(Icons.north_east_rounded, color: accent, size: 17),
+                ],
+              ),
+              const SizedBox(height: 16),
+              Text(
+                title,
+                style: const TextStyle(
+                  fontSize: 16,
+                  letterSpacing: -0.4,
+                  fontWeight: FontWeight.w700,
                 ),
               ),
-            ),
-            Icon(
-              Icons.account_balance_wallet_outlined,
-              size: 20,
-              color: AppColors.primarySoft,
-            ),
-          ],
-        ),
-        const SizedBox(height: 5),
-        Text(
-          balance,
-          style: const TextStyle(
-            color: Colors.white,
-            fontSize: 32,
-            fontWeight: FontWeight.w800,
-            letterSpacing: -0.9,
+              const SizedBox(height: 2),
+              Text(
+                subtitle,
+                style: TextStyle(
+                  color: accent,
+                  fontSize: 13,
+                  fontWeight: FontWeight.w500,
+                ),
+              ),
+            ],
           ),
         ),
-        const SizedBox(height: 12),
-        const Divider(height: 1, color: Colors.white24),
-        const SizedBox(height: 10),
-        Wrap(
-          alignment: WrapAlignment.spaceBetween,
-          crossAxisAlignment: WrapCrossAlignment.center,
-          spacing: 12,
-          runSpacing: 4,
-          children: [
-            const Text(
-              'Spent this month',
-              style: TextStyle(color: AppColors.primarySoft),
-            ),
-            Text(
-              spent,
-              style: const TextStyle(
-                color: Colors.white,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-          ],
-        ),
-      ],
-    ),
-  );
-
-  Widget _serviceCard({
-    required IconData icon,
-    required String title,
-    required String subtitle,
-    required VoidCallback onTap,
-  }) => Card(
-    margin: EdgeInsets.zero,
-    clipBehavior: Clip.antiAlias,
-    child: InkWell(
-      onTap: onTap,
-      child: Padding(
-        padding: const EdgeInsets.all(14),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                DecoratedBox(
-                  decoration: BoxDecoration(
-                    color: AppColors.primarySoft,
-                    borderRadius: BorderRadius.circular(9),
-                  ),
-                  child: Padding(
-                    padding: const EdgeInsets.all(7),
-                    child: Icon(icon, size: 18, color: AppColors.primary),
-                  ),
-                ),
-                const Icon(
-                  Icons.chevron_right_rounded,
-                  size: 18,
-                  color: AppColors.textSecondary,
-                ),
-              ],
-            ),
-            const SizedBox(height: 7),
-            Text(title, style: Theme.of(context).textTheme.titleMedium),
-            const SizedBox(height: 2),
-            Text(
-              subtitle,
-              style: const TextStyle(
-                color: AppColors.textSecondary,
-                fontSize: 12,
-              ),
-            ),
-          ],
-        ),
       ),
     ),
   );
 
-  Widget _walletAccounts(
+  Future<void> _showFunding(
     List<Map<String, dynamic>> accounts, {
     required bool verified,
-  }) => Card(
-    margin: EdgeInsets.zero,
-    child: Padding(
-      padding: const EdgeInsets.all(16),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Text(
-            'Wallet accounts',
-            style: Theme.of(context).textTheme.titleMedium,
-          ),
-          const SizedBox(height: 8),
-          if (accounts.isEmpty) ...[
-            Text(
-              verified
-                  ? 'Generate your wallet account number.'
-                  : 'Complete identity verification to get a wallet account number.',
-              style: TextStyle(color: AppColors.textSecondary),
-            ),
-            Align(
-              alignment: Alignment.centerLeft,
-              child: TextButton(
-                onPressed: verified
-                    ? () => Navigator.of(context).push(
-                        MaterialPageRoute(
-                          builder: (_) => const GenerateAccountNumber(),
-                        ),
-                      )
-                    : _navigateToCompleteKyc,
-                child: Text(
-                  verified ? 'Generate Account Number' : 'Complete KYC',
-                ),
+  }) async {
+    final proceed = await showModalBottomSheet<bool>(
+      context: context,
+      useSafeArea: true,
+      isScrollControlled: true,
+      builder: (sheet) => SafeArea(
+        top: false,
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                'Fund wallet',
+                style: Theme.of(sheet).textTheme.headlineSmall,
               ),
-            ),
-          ] else ...[
-            for (final (index, account) in accounts.indexed) ...[
-              if (index > 0) const SizedBox(height: 8),
-              _buildAccountCard(account),
+              const SizedBox(height: 8),
+              if (accounts.isEmpty) ...[
+                Text(
+                  verified
+                      ? 'Generate your wallet account number.'
+                      : 'Complete identity verification to get a wallet account number.',
+                ),
+                const SizedBox(height: 20),
+                FilledButton(
+                  onPressed: () => Navigator.pop(sheet, true),
+                  child: Text(
+                    verified ? 'Generate Account Number' : 'Complete KYC',
+                  ),
+                ),
+              ] else ...[
+                const Text(
+                  'Transfer from your bank to a wallet account below.',
+                  style: TextStyle(color: AppColors.textSecondary),
+                ),
+                const SizedBox(height: 12),
+                for (final (index, account) in accounts.indexed) ...[
+                  if (index > 0) const Divider(),
+                  _buildAccountCard(account),
+                ],
+              ],
             ],
-          ],
-        ],
-      ),
-    ),
-  );
-
-  Widget _transactionRow(Map<String, dynamic> transaction) {
-    final credit =
-        transaction['process']?.toString().toLowerCase().contains('in') == true;
-    final value = _naira(
-      transaction['amount']?.toString().replaceFirst('-', ''),
-    );
-    final color = credit ? AppColors.success : AppColors.textPrimary;
-    return ListTile(
-      leading: CircleAvatar(
-        backgroundColor: AppColors.primarySoft,
-        foregroundColor: AppColors.primary,
-        child: Icon(_getTransactionIcon(transaction), size: 19),
-      ),
-      title: Text(
-        transaction['purpose']?.toString() ?? 'Transaction',
-        maxLines: 2,
-        overflow: TextOverflow.ellipsis,
-      ),
-      subtitle: transaction['date'] == null
-          ? null
-          : Text(transaction['date'].toString()),
-      trailing: Text(
-        '${credit ? '+' : '−'}$value',
-        style: TextStyle(color: color, fontWeight: FontWeight.w700),
+          ),
+        ),
       ),
     );
+    if (!mounted || proceed != true) return;
+    if (verified) {
+      Navigator.of(
+        context,
+      ).push(MaterialPageRoute(builder: (_) => const GenerateAccountNumber()));
+    } else {
+      _navigateToCompleteKyc();
+    }
   }
 
   String _naira(Object? value) {

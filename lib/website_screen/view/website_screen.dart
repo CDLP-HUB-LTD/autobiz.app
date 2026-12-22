@@ -2,7 +2,6 @@
 
 import 'package:autobiz_app/arena/view/arena_screen.dart';
 import 'package:autobiz_app/const/app_colors.dart';
-import 'package:autobiz_app/const/app_theme.dart';
 import 'package:autobiz_app/utils/enums.dart';
 import 'package:autobiz_app/website_screen/deploy_backend/presentation/model/deploy_backened_request.dart';
 import 'package:autobiz_app/website_screen/deploy_backend/presentation/notifier/deploy_backened_notifier.dart';
@@ -11,7 +10,6 @@ import 'package:autobiz_app/website_screen/deploy_frontend/presentation/notifier
 import 'package:autobiz_app/website_screen/presentation/model/get_connected_website_response.dart';
 import 'package:autobiz_app/website_screen/presentation/notifier/get_connected_website_notifier.dart';
 import 'package:autobiz_app/website_screen/presentation/notifier/get_connected_website_state.dart';
-import 'package:autobiz_app/website_screen/view/public_website_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -39,7 +37,10 @@ class _WebsitesScreenState extends ConsumerState<WebsitesScreen> {
   }
 
   void _filterWebsites(String query) {
-    setState(() => _searchQuery = query.trim().toLowerCase());
+    setState(() {
+      _searchQuery = query.trim().toLowerCase();
+      _expanded = null;
+    });
   }
 
   void _clearSearch() {
@@ -59,106 +60,235 @@ class _WebsitesScreenState extends ConsumerState<WebsitesScreen> {
       .read(getConnectedWebsiteNotifierProvider.notifier)
       .getConnectedWebsite();
 
+  String? _expanded;
+  String? _status;
+  bool _alphabetical = false;
+
+  String _statusOf(GetConnectedDatum site) {
+    final value = site.status?.trim().toLowerCase();
+    return value == null || value.isEmpty
+        ? 'Unknown'
+        : value[0].toUpperCase() + value.substring(1);
+  }
+
+  String _title(GetConnectedDatum site) {
+    final name = site.domainName?.trim();
+    return _siteDomain(site) ??
+        (name == null || name.isEmpty ? 'Website' : name);
+  }
+
   @override
   Widget build(BuildContext context) {
-    final websiteState = ref.watch(getConnectedWebsiteNotifierProvider);
+    final state = ref.watch(getConnectedWebsiteNotifierProvider);
     ref.watch(deployFrontendNotifierProvider);
     ref.watch(deployBackendNotifierProvider);
-
-    final websites = websiteState.getConnectedWebsiteResponse?.data ?? [];
-    final displayWebsites = _searchQuery.isEmpty
-        ? websites
-        : websites.where((website) {
-            return [website.domainName, website.domainUrl, website.status].any(
-              (value) => value?.toLowerCase().contains(_searchQuery) ?? false,
-            );
-          }).toList();
-
+    final sites =
+        state.getConnectedWebsiteResponse?.data ?? const <GetConnectedDatum>[];
+    final statuses = sites.map(_statusOf).toSet().toList()..sort();
+    final visible = sites.where((site) {
+      if (_status != null && _statusOf(site) != _status) return false;
+      return _searchQuery.isEmpty ||
+          [site.domainName, site.domainUrl, _statusOf(site)].any(
+            (value) => value?.toLowerCase().contains(_searchQuery) ?? false,
+          );
+    }).toList();
+    if (_alphabetical) {
+      visible.sort(
+        (a, b) => _title(a).toLowerCase().compareTo(_title(b).toLowerCase()),
+      );
+    }
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
-        title: const Text('Websites'),
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.info_outline, color: AppColors.textPrimary),
-            tooltip: 'Website information',
-            onPressed: () => Navigator.of(context).push(
-              MaterialPageRoute<void>(
-                builder: (_) => const PublicWebsiteScreen(),
-              ),
-            ),
-          ),
-        ],
-      ),
-      body: Column(
-        children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(20, 6, 20, 14),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Text(
-                  _searchQuery.isEmpty
-                      ? '${websites.length} connected websites'
-                      : '${displayWebsites.length} of ${websites.length} websites',
-                  style: const TextStyle(color: AppColors.textSecondary),
+        titleSpacing: 20,
+        title: Row(
+          children: [
+            const Flexible(child: Text('Websites')),
+            if (sites.isNotEmpty) ...[
+              const SizedBox(width: 10),
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 11,
+                  vertical: 5,
                 ),
-                const SizedBox(height: 12),
-                TextField(
-                  controller: _searchController,
-                  decoration: InputDecoration(
-                    hintText: 'Search websites',
-                    isDense: true,
-                    prefixIcon: const Icon(Icons.search_rounded),
-                    fillColor: Colors.white,
-                    suffixIcon: _searchQuery.isEmpty
-                        ? null
-                        : IconButton(
-                            icon: const Icon(Icons.clear),
-                            tooltip: 'Clear search',
-                            onPressed: _clearSearch,
-                          ),
+                decoration: BoxDecoration(
+                  gradient: AppColors.brandWash,
+                  borderRadius: BorderRadius.circular(24),
+                ),
+                child: Text(
+                  '${sites.length}',
+                  semanticsLabel: '${sites.length} connected websites',
+                  style: const TextStyle(
+                    color: AppColors.ink,
+                    fontSize: 14,
+                    fontWeight: FontWeight.w700,
                   ),
-                  onChanged: _filterWebsites,
                 ),
-              ],
-            ),
-          ),
-
-          // Show no results message when search returns empty
-          if (_searchQuery.isNotEmpty && displayWebsites.isEmpty)
-            Container(
-              width: double.infinity,
-              margin: EdgeInsets.symmetric(
-                horizontal: MediaQuery.of(context).size.width * 0.04,
               ),
-              padding: const EdgeInsets.all(12),
-              decoration: BoxDecoration(
-                color: AppColors.primary.withOpacity(0.1),
-                borderRadius: BorderRadius.circular(8),
-              ),
+            ],
+          ],
+        ),
+      ),
+      body: SafeArea(
+        top: false,
+        bottom: false,
+        child: Column(
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 10, 20, 6),
               child: Row(
                 children: [
-                  Icon(Icons.info_outline, color: AppColors.primary, size: 16),
-                  const SizedBox(width: 8),
                   Expanded(
-                    child: Text(
-                      'No websites found matching "$_searchQuery"',
-                      style: TextStyle(
-                        fontSize: MediaQuery.of(context).size.width * 0.035,
-                        color: AppColors.primary,
+                    child: TextField(
+                      controller: _searchController,
+                      textInputAction: TextInputAction.search,
+                      decoration: InputDecoration(
+                        hintText: 'Search websites',
+                        isDense: true,
+                        prefixIcon: const Icon(Icons.search_rounded),
+                        suffixIcon: _searchQuery.isEmpty
+                            ? null
+                            : IconButton(
+                                icon: const Icon(Icons.close_rounded),
+                                tooltip: 'Clear search',
+                                onPressed: _clearSearch,
+                              ),
+                      ),
+                      onChanged: _filterWebsites,
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  PopupMenuButton<String>(
+                    tooltip: 'Filter by status',
+                    enabled: statuses.isNotEmpty || _status != null,
+                    position: PopupMenuPosition.under,
+                    color: Colors.white,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(18),
+                    ),
+                    onSelected: (value) => setState(() {
+                      _status = value.isEmpty ? null : value;
+                      _expanded = null;
+                    }),
+                    itemBuilder: (_) => [
+                      for (final status in ['', ...statuses])
+                        CheckedPopupMenuItem(
+                          value: status,
+                          checked: (_status ?? '') == status,
+                          child: Text(status.isEmpty ? 'All statuses' : status),
+                        ),
+                    ],
+                    child: Container(
+                      width: 50,
+                      height: 50,
+                      decoration: BoxDecoration(
+                        color: _status == null ? AppColors.ink : AppColors.link,
+                        borderRadius: BorderRadius.circular(15),
+                      ),
+                      child: const Icon(
+                        Icons.tune_rounded,
+                        color: Colors.white,
+                        size: 22,
                       ),
                     ),
                   ),
                 ],
               ),
             ),
-
-          // Main body content
-          Expanded(child: _buildBody(websiteState, displayWebsites)),
-        ],
+            if (sites.isNotEmpty)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 0, 12, 2),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        _status == null && _searchQuery.isEmpty
+                            ? 'Connected sites'
+                            : '${visible.length} of ${sites.length} · ${_status ?? "All statuses"}',
+                        style: const TextStyle(
+                          color: AppColors.textSecondary,
+                          fontWeight: FontWeight.w600,
+                          fontSize: 14,
+                        ),
+                      ),
+                    ),
+                    TextButton.icon(
+                      onPressed: () => setState(() {
+                        _alphabetical = !_alphabetical;
+                        _expanded = null;
+                      }),
+                      icon: Icon(
+                        _alphabetical
+                            ? Icons.undo_rounded
+                            : Icons.sort_by_alpha_rounded,
+                        size: 17,
+                      ),
+                      label: Text(
+                        _alphabetical ? 'Original order' : 'Sort A–Z',
+                        style: const TextStyle(fontSize: 13),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            Expanded(child: _buildBody(state, visible)),
+          ],
+        ),
       ),
     );
+  }
+
+  Widget _buildBody(
+    GetConnectedWebsiteState state,
+    List<GetConnectedDatum> sites,
+  ) {
+    if (state.getConnectedWebsiteState.isLoading) {
+      return const Center(child: CircularProgressIndicator());
+    }
+    final error = state.errorMessage;
+    final empty = state.getConnectedWebsiteResponse?.data?.isNotEmpty != true;
+    if (error != null || sites.isEmpty) {
+      return Center(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(
+                error != null
+                    ? Icons.cloud_off_outlined
+                    : empty
+                    ? Icons.language
+                    : Icons.search_off_rounded,
+                color: AppColors.link,
+                size: 36,
+              ),
+              const SizedBox(height: 12),
+              Text(
+                error != null
+                    ? 'Could not load websites'
+                    : empty
+                    ? 'No connected websites'
+                    : 'No matching websites',
+                textAlign: TextAlign.center,
+                style: Theme.of(context).textTheme.titleMedium,
+              ),
+              if (error != null) Text(error, textAlign: TextAlign.center),
+              TextButton(
+                onPressed: error != null || empty
+                    ? _loadWebsites
+                    : () {
+                        _status = null;
+                        _clearSearch();
+                      },
+                child: Text(error != null || empty ? 'Retry' : 'Clear filters'),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+    return _buildWebsitesList(sites);
   }
 
   Widget _buildWebsitesList(List<GetConnectedDatum> websitesToDisplay) {
@@ -172,8 +302,10 @@ class _WebsitesScreenState extends ConsumerState<WebsitesScreen> {
               ? 2
               : 1;
           return ListView.builder(
+            key: ValueKey((_status, _searchQuery, _alphabetical)),
+            keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
             physics: const AlwaysScrollableScrollPhysics(),
-            padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
+            padding: const EdgeInsets.fromLTRB(20, 2, 20, 24),
             itemCount: (websitesToDisplay.length + columns - 1) ~/ columns,
             itemBuilder: (context, rowIndex) => Padding(
               padding: const EdgeInsets.only(bottom: 10),
@@ -201,312 +333,239 @@ class _WebsitesScreenState extends ConsumerState<WebsitesScreen> {
     );
   }
 
-  Widget _buildBody(
-    GetConnectedWebsiteState websiteState,
-    List<GetConnectedDatum> displayWebsites,
-  ) {
-    if (websiteState.getConnectedWebsiteState.isLoading) {
-      return _buildLoadingState();
-    }
-
-    if (websiteState.errorMessage != null) {
-      return _buildErrorState(websiteState.errorMessage!);
-    }
-
-    final response = websiteState.getConnectedWebsiteResponse;
-    if (websiteState.getConnectedWebsiteState != LoadState.idle ||
-        response?.data?.isNotEmpty != true) {
-      return _buildEmptyState(response?.serverMessage);
-    }
-    return _buildWebsitesList(displayWebsites);
-  }
-
-  Widget _buildLoadingState() {
-    return Center(
-      child: Container(
-        padding: EdgeInsets.symmetric(
-          horizontal: MediaQuery.of(context).size.width * 0.1,
-          vertical: MediaQuery.of(context).size.height * 0.05,
-        ),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            SizedBox(
-              width: MediaQuery.of(context).size.width * 0.15,
-              height: MediaQuery.of(context).size.width * 0.15,
-              child: CircularProgressIndicator(
-                valueColor: AlwaysStoppedAnimation<Color>(AppColors.primary),
-                strokeWidth: 3,
-              ),
-            ),
-            SizedBox(height: MediaQuery.of(context).size.height * 0.02),
-            Text(
-              'Loading your websites...',
-              style: TextStyle(
-                color: AppColors.textSecondary,
-                fontSize: MediaQuery.of(context).size.width * 0.035,
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildErrorState(String error) {
-    return Center(
-      child: Container(
-        constraints: BoxConstraints(
-          maxWidth: MediaQuery.of(context).size.width * 0.85,
-        ),
-        padding: EdgeInsets.symmetric(
-          horizontal: MediaQuery.of(context).size.width * 0.05,
-          vertical: MediaQuery.of(context).size.height * 0.03,
-        ),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(
-              Icons.error_outline,
-              size: MediaQuery.of(context).size.width * 0.16,
-              color: AppColors.error,
-            ),
-            SizedBox(height: MediaQuery.of(context).size.height * 0.02),
-            Text(
-              'Failed to load websites',
-              style: TextStyle(
-                fontSize: MediaQuery.of(context).size.width * 0.045,
-                fontWeight: FontWeight.bold,
-                color: AppColors.textPrimary,
-              ),
-            ),
-            SizedBox(height: MediaQuery.of(context).size.height * 0.01),
-            Text(
-              error,
-              style: TextStyle(
-                color: AppColors.textSecondary,
-                fontSize: MediaQuery.of(context).size.width * 0.035,
-              ),
-              textAlign: TextAlign.center,
-            ),
-            SizedBox(height: MediaQuery.of(context).size.height * 0.03),
-            Container(
-              width: MediaQuery.of(context).size.width * 0.5,
-              height: MediaQuery.of(context).size.height * 0.06,
-              child: ElevatedButton(
-                onPressed: () {
-                  _loadWebsites();
-                },
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: AppColors.primary,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(8),
-                  ),
-                ),
-                child: Text(
-                  'Retry',
-                  style: TextStyle(
-                    color: Colors.white,
-                    fontSize: MediaQuery.of(context).size.width * 0.035,
-                  ),
-                ),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildEmptyState([String? message]) {
-    return Center(
-      child: Container(
-        constraints: BoxConstraints(
-          maxWidth: MediaQuery.of(context).size.width * 0.85,
-        ),
-        padding: EdgeInsets.symmetric(
-          horizontal: MediaQuery.of(context).size.width * 0.05,
-          vertical: MediaQuery.of(context).size.height * 0.03,
-        ),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(
-              Icons.language_outlined,
-              size: MediaQuery.of(context).size.width * 0.16,
-              color: AppColors.textSecondary,
-            ),
-            SizedBox(height: MediaQuery.of(context).size.height * 0.02),
-            Text(
-              'No Connected Websites',
-              style: TextStyle(
-                fontSize: MediaQuery.of(context).size.width * 0.045,
-                fontWeight: FontWeight.bold,
-                color: AppColors.textPrimary,
-              ),
-            ),
-            SizedBox(height: MediaQuery.of(context).size.height * 0.01),
-            Text(
-              message ??
-                  'You haven\'t connected any websites yet. Add your first website to get started.',
-              style: TextStyle(
-                color: AppColors.textSecondary,
-                fontSize: MediaQuery.of(context).size.width * 0.035,
-              ),
-              textAlign: TextAlign.center,
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
   Widget _buildWebsiteCard(BuildContext context, GetConnectedDatum website) {
     final domain = _siteDomain(website);
-    final name = website.domainName?.trim();
-    final title = domain ?? (name?.isNotEmpty == true ? name! : 'Website');
-    final status = website.status?.trim();
-    final isActive = status?.toLowerCase() == 'active';
-
-    return Card(
-      margin: EdgeInsets.zero,
-      elevation: 0,
-      color: Colors.white,
-      clipBehavior: Clip.antiAlias,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(16),
-        side: const BorderSide(color: AppColors.border),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
-            child: Row(
-              children: [
-                const CircleAvatar(
-                  radius: 16,
-                  backgroundColor: AppColors.primarySoft,
-                  foregroundColor: AppColors.primary,
-                  child: Icon(Icons.language_outlined, size: 18),
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Text(
-                    title,
-                    style: Theme.of(context).textTheme.titleMedium,
+    final title = _title(website);
+    final status = _statusOf(website);
+    final expanded = domain != null && _expanded == domain;
+    final pending =
+        domain != null &&
+        (domain == _frontendDeploymentDomain ||
+            domain == _backendDeploymentDomain);
+    final color = switch (status) {
+      'Active' => AppColors.success,
+      'Inactive' || 'Suspended' => AppColors.error,
+      'Pending' => const Color(0xFF925100),
+      _ => AppColors.textSecondary,
+    };
+    return Builder(
+      builder: (tileContext) => Card(
+        margin: EdgeInsets.zero,
+        elevation: 0,
+        color: Colors.white,
+        clipBehavior: Clip.antiAlias,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(19),
+          side: BorderSide(
+            color: expanded
+                ? AppColors.violet.withAlpha(135)
+                : AppColors.ink.withAlpha(24),
+          ),
+        ),
+        child: Column(
+          children: [
+            Semantics(
+              expanded: domain == null ? null : expanded,
+              child: InkWell(
+                onTap: domain == null
+                    ? null
+                    : () {
+                        FocusScope.of(context).unfocus();
+                        setState(() => _expanded = expanded ? null : domain);
+                        if (!expanded) {
+                          WidgetsBinding.instance.addPostFrameCallback((_) {
+                            if (tileContext.mounted) {
+                              Scrollable.ensureVisible(
+                                tileContext,
+                                duration: const Duration(milliseconds: 220),
+                                alignmentPolicy: ScrollPositionAlignmentPolicy
+                                    .keepVisibleAtEnd,
+                              );
+                            }
+                          });
+                        }
+                      },
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 14,
+                    vertical: 14,
                   ),
-                ),
-                const SizedBox(width: 8),
-                if (status?.isNotEmpty == true)
-                  ConstrainedBox(
-                    constraints: const BoxConstraints(maxWidth: 96),
-                    child: DecoratedBox(
-                      decoration: BoxDecoration(
-                        color: isActive
-                            ? const Color(0xFFD1FAE5)
-                            : const Color(0xFFFEE2E2),
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 9,
-                          vertical: 4,
-                        ),
-                        child: Text(
-                          status!,
-                          style: Theme.of(context).textTheme.labelMedium
-                              ?.copyWith(
-                                color: isActive
-                                    ? const Color(0xFF065F46)
-                                    : const Color(0xFF991B1B),
+                  child: Row(
+                    children: [
+                      _SiteMark(title),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              title,
+                              style: const TextStyle(
+                                fontSize: 16,
+                                letterSpacing: -0.35,
+                                fontWeight: FontWeight.w700,
                               ),
+                            ),
+                            const SizedBox(height: 4),
+                            Row(
+                              children: [
+                                if (pending)
+                                  const SizedBox.square(
+                                    dimension: 12,
+                                    child: CircularProgressIndicator(
+                                      strokeWidth: 2,
+                                      semanticsLabel: 'Deployment in progress',
+                                    ),
+                                  )
+                                else
+                                  Icon(
+                                    Icons.circle,
+                                    size: 8,
+                                    color: domain == null
+                                        ? AppColors.textSecondary
+                                        : color,
+                                  ),
+                                const SizedBox(width: 6),
+                                Flexible(
+                                  child: Text(
+                                    domain == null
+                                        ? 'Domain unavailable'
+                                        : pending
+                                        ? 'Deploying…'
+                                        : status,
+                                    style: TextStyle(
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.w500,
+                                      color: domain == null
+                                          ? AppColors.textSecondary
+                                          : pending
+                                          ? AppColors.link
+                                          : color,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ],
                         ),
                       ),
-                    ),
+                      if (domain != null)
+                        AnimatedRotation(
+                          turns: expanded ? 0.5 : 0,
+                          duration: const Duration(milliseconds: 180),
+                          child: Icon(
+                            Icons.keyboard_arrow_down_rounded,
+                            color: expanded
+                                ? AppColors.link
+                                : AppColors.textSecondary,
+                          ),
+                        ),
+                    ],
                   ),
-              ],
-            ),
-          ),
-          const Divider(height: 1, color: AppColors.border),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(10, 4, 10, 4),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Row(
-                  children: [
-                    Expanded(
-                      child: _deploymentButton(
-                        'Deploy Frontend',
-                        domain,
-                        _frontendDeploymentDomain,
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: _deploymentButton(
-                        'Deploy Backend',
-                        domain,
-                        _backendDeploymentDomain,
-                      ),
-                    ),
-                  ],
                 ),
-                Row(
-                  children: [
-                    Expanded(
-                      child: OutlinedButton(
-                        style: autobizCompactActionStyle,
-                        onPressed: domain == null
-                            ? null
-                            : () => _openArenaService(website, 'features'),
-                        child: const Text('Market Place'),
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: OutlinedButton(
-                        style: autobizCompactActionStyle,
-                        onPressed: domain == null
-                            ? null
-                            : () => _openArenaService(website, 'hosting'),
-                        child: const Text(
-                          'Manage Hosting',
-                          textAlign: TextAlign.center,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _deploymentButton(
-    String label,
-    String? domain,
-    String? pendingDomain,
-  ) {
-    final isLoading = pendingDomain != null && pendingDomain == domain;
-    return OutlinedButton(
-      style: autobizCompactActionStyle,
-      onPressed: pendingDomain != null || domain == null
-          ? null
-          : () => _confirmDeployment(label, domain),
-      child: isLoading
-          ? SizedBox.square(
-              dimension: 16,
-              child: CircularProgressIndicator(
-                strokeWidth: 2,
-                semanticsLabel: '$label in progress for $domain',
               ),
-            )
-          : Text(label, textAlign: TextAlign.center),
+            ),
+            if (expanded)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(14, 0, 14, 12),
+                child: LayoutBuilder(
+                  builder: (context, constraints) {
+                    final stack =
+                        constraints.maxWidth < 280 ||
+                        MediaQuery.textScalerOf(context).scale(14) > 16;
+                    final width = stack
+                        ? constraints.maxWidth
+                        : (constraints.maxWidth - 8) / 2;
+                    return Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Wrap(
+                          spacing: 8,
+                          runSpacing: 8,
+                          children: [
+                            for (final (label, section, icon) in const [
+                              (
+                                'Marketplace',
+                                'features',
+                                Icons.storefront_outlined,
+                              ),
+                              ('Hosting', 'hosting', Icons.dns_outlined),
+                            ])
+                              SizedBox(
+                                width: width,
+                                child: FilledButton.tonalIcon(
+                                  onPressed: () =>
+                                      _openArenaService(website, section),
+                                  style: FilledButton.styleFrom(
+                                    foregroundColor: section == 'features'
+                                        ? AppColors.link
+                                        : const Color(0xFF006C78),
+                                    backgroundColor: section == 'features'
+                                        ? AppColors.primarySoft
+                                        : const Color(0xFFE1F5F6),
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 6,
+                                      vertical: 10,
+                                    ),
+                                    shape: RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.circular(12),
+                                    ),
+                                  ),
+                                  icon: Icon(icon, size: 18),
+                                  label: Text(
+                                    label,
+                                    style: const TextStyle(
+                                      fontSize: 13,
+                                      fontWeight: FontWeight.w600,
+                                      letterSpacing: 0,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                          ],
+                        ),
+                        const SizedBox(height: 8),
+                        const Divider(height: 1),
+                        Wrap(
+                          spacing: 8,
+                          children: [
+                            for (final (label, busy) in [
+                              ('Deploy Frontend', _frontendDeploymentDomain),
+                              ('Deploy Backend', _backendDeploymentDomain),
+                            ])
+                              SizedBox(
+                                width: width,
+                                child: TextButton(
+                                  onPressed: busy != null
+                                      ? null
+                                      : () => _confirmDeployment(label, domain),
+                                  style: TextButton.styleFrom(
+                                    foregroundColor: AppColors.ink,
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 2,
+                                    ),
+                                  ),
+                                  child: Text(
+                                    label,
+                                    textAlign: TextAlign.center,
+                                    style: const TextStyle(
+                                      fontSize: 13,
+                                      fontWeight: FontWeight.w600,
+                                      letterSpacing: 0,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                          ],
+                        ),
+                      ],
+                    );
+                  },
+                ),
+              ),
+          ],
+        ),
+      ),
     );
   }
 
@@ -529,6 +588,7 @@ class _WebsitesScreenState extends ConsumerState<WebsitesScreen> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
+        scrollable: true,
         title: Text(action),
         content: Text('Start this deployment for $domain?'),
         actionsPadding: const EdgeInsets.fromLTRB(24, 8, 24, 20),
@@ -656,59 +716,20 @@ class _WebsitesScreenState extends ConsumerState<WebsitesScreen> {
   }
 
   void _showErrorDialog(BuildContext context, String title, String message) {
-    showDialog(
+    showDialog<void>(
       context: context,
-      builder: (BuildContext context) {
-        return AlertDialog(
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(15),
+      builder: (dialog) => AlertDialog(
+        scrollable: true,
+        icon: const Icon(Icons.error_outline_rounded, color: AppColors.error),
+        title: Text(title),
+        content: Text(message),
+        actions: [
+          FilledButton(
+            onPressed: () => Navigator.pop(dialog),
+            child: const Text('OK'),
           ),
-          title: Text(
-            title,
-            style: TextStyle(
-              fontWeight: FontWeight.bold,
-              color: AppColors.error,
-              fontSize: MediaQuery.of(context).size.width * 0.045,
-            ),
-            textAlign: TextAlign.center,
-          ),
-          content: Container(
-            constraints: BoxConstraints(
-              maxHeight: MediaQuery.of(context).size.height * 0.3,
-            ),
-            child: Text(
-              message,
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                color: AppColors.textSecondary,
-                fontSize: MediaQuery.of(context).size.width * 0.035,
-              ),
-            ),
-          ),
-          actions: [
-            Container(
-              width: double.infinity,
-              height: MediaQuery.of(context).size.height * 0.05,
-              child: ElevatedButton(
-                onPressed: () => Navigator.of(context).pop(),
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: AppColors.error,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(8),
-                  ),
-                ),
-                child: Text(
-                  'OK',
-                  style: TextStyle(
-                    color: Colors.white,
-                    fontSize: MediaQuery.of(context).size.width * 0.035,
-                  ),
-                ),
-              ),
-            ),
-          ],
-        );
-      },
+        ],
+      ),
     );
   }
 
@@ -728,31 +749,45 @@ class _WebsitesScreenState extends ConsumerState<WebsitesScreen> {
       ),
     );
   }
+}
 
-  // Helper methods for formatting
-  String _formatPrice(String? price) {
-    if (price == null) return 'N/A';
-    try {
-      final double priceValue = double.parse(price);
-      if (priceValue >= 1000000) {
-        return '${(priceValue / 1000000).toStringAsFixed(1)}M';
-      } else if (priceValue >= 1000) {
-        return '${(priceValue / 1000).toStringAsFixed(0)}K';
-      } else {
-        return priceValue.toStringAsFixed(0);
-      }
-    } catch (e) {
-      return price;
-    }
-  }
+class _SiteMark extends StatelessWidget {
+  const _SiteMark(this.title);
 
-  String _formatNumber(int number) {
-    if (number >= 1000000) {
-      return '${(number / 1000000).toStringAsFixed(1)}M';
-    } else if (number >= 1000) {
-      return '${(number / 1000).toStringAsFixed(0)}K';
-    } else {
-      return number.toString();
-    }
+  final String title;
+  static const _palette = [
+    (Color(0xFFE1F5F6), Color(0xFF006C78)),
+    (AppColors.primarySoft, AppColors.link),
+    (Color(0xFFFFEBF8), Color(0xFF97306C)),
+    (Color(0xFFE6EEFF), Color(0xFF345AA2)),
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    final label = title.replaceFirst(RegExp(r'^www\.'), '');
+    final index =
+        label.codeUnits.fold<int>(0, (sum, c) => sum + c) % _palette.length;
+    final (background, foreground) = _palette[index];
+    return ExcludeSemantics(
+      child: Container(
+        width: 44,
+        height: 44,
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          color: background,
+          borderRadius: BorderRadius.circular(14),
+        ),
+        child: FittedBox(
+          child: Text(
+            label.characters.first.toUpperCase(),
+            style: TextStyle(
+              color: foreground,
+              fontSize: 20,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+        ),
+      ),
+    );
   }
 }

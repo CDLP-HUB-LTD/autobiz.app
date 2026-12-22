@@ -135,6 +135,12 @@ class RestClient {
     GetTicketDetailsRequest request,
   ) => _post(request.toJson(), GetTicketDetailsResponse.fromJson);
 
+  Future<bool> deletePendingTicket(int id) => _post({
+    'process': 'au_mobile_ticket',
+    'cmd': 'delete_ticket',
+    'ticket_id': id,
+  }, (json) => json['status'] == true);
+
   Future<ListTicketsResponse> listTicketsRequest(ListTicketsRequest request) =>
       _post(request.toJson(), ListTicketsResponse.fromJson);
 

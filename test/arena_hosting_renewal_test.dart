@@ -104,7 +104,7 @@ void main() {
           paymentOwnerProvider.overrideWithValue('fixture'),
         ],
         child: MaterialApp(
-          theme: buildAutobizTheme(),
+          theme: buildAutoBizTheme(),
           home: const ArenaScreen(
             domain: 'precisesub.com',
             initialSection: 'hosting',
@@ -148,6 +148,11 @@ void main() {
     expect(find.text('Grand total: ₦1,182,500.00'), findsOneWidget);
     final coupon = find.widgetWithText(TextField, 'Coupon code (optional)');
     await tester.ensureVisible(coupon);
+    tester.view.physicalSize = const Size(320, 640);
+    tester.view.viewInsets = const FakeViewPadding(bottom: 280);
+    addTearDown(tester.view.resetViewInsets);
+    await paintDialog();
+    await tester.ensureVisible(coupon);
     await tester.enterText(coupon, 'SAVE');
     await tester.pump();
     final pay = find.widgetWithText(FilledButton, 'Pay with wallet');
@@ -155,6 +160,12 @@ void main() {
     await tap(find.text('Apply'));
     expect(find.text('Total before coupon: ₦1,182,500.00'), findsOneWidget);
     expect(find.text('Grand total: ₦1,171,750.00'), findsOneWidget);
+    await tester.ensureVisible(pay);
+    await paintDialog();
+    expect(pay.hitTestable(), findsOneWidget);
+    expect(tester.takeException(), isNull);
+    tester.view.resetViewInsets();
+    await paintDialog();
     await tap(pay);
     await tester.pumpAndSettle();
     final purchase = requests.singleWhere(

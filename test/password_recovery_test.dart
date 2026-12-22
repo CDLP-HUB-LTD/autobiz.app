@@ -45,7 +45,7 @@ void main() {
         ProviderScope(
           overrides: [apiDioProvider.overrideWithValue(dio)],
           child: MaterialApp(
-            theme: buildAutobizTheme(),
+            theme: buildAutoBizTheme(),
             home: const LoginScreen(),
           ),
         ),
@@ -58,6 +58,10 @@ void main() {
       }
 
       await tap(find.text('Forgot Password?'));
+      expect(
+        tester.getSize(find.byIcon(Icons.lock_reset)),
+        const Size.square(32),
+      );
       await tester.enterText(find.byType(TextFormField), email);
       await tap(find.text('Send OTP'));
       expect(requests.single['cmd'], 'forgot_password');

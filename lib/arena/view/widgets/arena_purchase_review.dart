@@ -96,11 +96,8 @@ class _ArenaPurchaseReviewState extends State<_ArenaPurchaseReview> {
             arenaMap(item['campaign']).isEmpty &&
             arenaMap(quote?['campaign']).isEmpty;
 
-        return AlertDialog(
-          actionsPadding: const EdgeInsets.fromLTRB(24, 8, 24, 20),
-          buttonPadding: const EdgeInsets.symmetric(horizontal: 4),
-          actionsOverflowButtonSpacing: 8,
-          scrollable: true,
+        return _reviewDialog(
+          context,
           title: Text(_rowName(item)),
           content: SizedBox(
             width: 460,

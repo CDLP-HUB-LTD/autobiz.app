@@ -75,9 +75,9 @@ class _HostingReviewState extends State<_HostingReview> {
             quote?['can_purchase'] != false &&
             !edited;
 
-        return AlertDialog(
+        return _reviewDialog(
+          context,
           title: Text('Payment details for ${_rowName(widget.plan)}'),
-          scrollable: true,
           content: SizedBox(
             width: 460,
             child: Column(

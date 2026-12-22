@@ -86,6 +86,7 @@ void main() {
       status: true,
       data: Data(
         username: 'ada',
+        kyc: Kyc(isBvnVerified: 'yes', isNinVerified: 'no'),
         apiKey: 'fixture',
         email: 'ada@example.test',
         fullname: 'Ada Test',
@@ -115,6 +116,24 @@ void main() {
     await tester.tap(target);
     await tester.pumpAndSettle();
   }
+
+  testWidgets('Profile groups details and security on narrow screens', (
+    t,
+  ) async {
+    t.view.devicePixelRatio = 1;
+    t.view.physicalSize = const Size(320, 640);
+    addTearDown(t.view.resetDevicePixelRatio);
+    addTearDown(t.view.resetPhysicalSize);
+    await start(t);
+    expect(find.text('AT'), findsOneWidget);
+    expect(find.text('BVN · Verified\nNIN · Not verified'), findsOneWidget);
+    expect(find.text('2 Jan 1990'), findsOneWidget);
+    expect(find.text('Personal details'), findsOneWidget);
+    await t.ensureVisible(find.text('Security Questions'));
+    await t.pumpAndSettle();
+    expect(find.text('Security Questions').hitTestable(), findsOneWidget);
+    expect(t.takeException(), isNull);
+  });
 
   testWidgets(
     'Name update uses profile fields and refreshes member and biometric sessions',

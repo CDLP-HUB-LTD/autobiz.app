@@ -3,6 +3,7 @@
 
 import 'package:autobiz_app/core/widgets/top_snack_bar.dart';
 import 'package:autobiz_app/const/app_colors.dart';
+import 'package:autobiz_app/login_screen/view/auth_header_icon.dart';
 import 'package:autobiz_app/dashboard_screen/view/workspace_screen.dart';
 import 'package:autobiz_app/login_screen/otp_screen/presentation/model/resend_otp_request.dart';
 import 'package:autobiz_app/login_screen/otp_screen/presentation/model/verify_email_request.dart';
@@ -335,20 +336,21 @@ class _OTPVerificationScreenState extends ConsumerState<OTPVerificationScreen>
 
   Widget _buildOTPField(int index) {
     return Container(
-      width: 45,
+      width: 46,
       height: 55,
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(12),
         border: Border.all(
           color: _otpControllers[index].text.isNotEmpty
-              ? AppColors.primary
+              ? AppColors.link
               : AppColors.border,
           width: 2,
         ),
         color: _otpControllers[index].text.isNotEmpty
-            ? AppColors.primary.withOpacity(0.1)
+            ? AppColors.primarySoft
             : Colors.white,
       ),
+      alignment: Alignment.center,
       child: TextFormField(
         controller: _otpControllers[index],
         focusNode: _focusNodes[index],
@@ -363,6 +365,11 @@ class _OTPVerificationScreenState extends ConsumerState<OTPVerificationScreen>
         decoration: const InputDecoration(
           border: InputBorder.none,
           counterText: '',
+          contentPadding: EdgeInsets.zero,
+          isDense: true,
+          filled: false,
+          enabledBorder: InputBorder.none,
+          focusedBorder: InputBorder.none,
         ),
         inputFormatters: [FilteringTextInputFormatter.digitsOnly],
         onChanged: (value) => _handleOTPInput(value, index),
@@ -429,32 +436,8 @@ class _OTPVerificationScreenState extends ConsumerState<OTPVerificationScreen>
                           builder: (context, value, child) {
                             return Transform.scale(
                               scale: value,
-                              child: Container(
-                                width: 100,
-                                height: 100,
-                                decoration: BoxDecoration(
-                                  gradient: const LinearGradient(
-                                    colors: [
-                                      AppColors.primary,
-                                      AppColors.secondary,
-                                    ],
-                                    begin: Alignment.topLeft,
-                                    end: Alignment.bottomRight,
-                                  ),
-                                  shape: BoxShape.circle,
-                                  boxShadow: [
-                                    BoxShadow(
-                                      color: AppColors.primary.withOpacity(0.3),
-                                      blurRadius: 20,
-                                      offset: const Offset(0, 8),
-                                    ),
-                                  ],
-                                ),
-                                child: const Icon(
-                                  Icons.mark_email_read,
-                                  color: Colors.white,
-                                  size: 50,
-                                ),
+                              child: const AuthHeaderIcon(
+                                Icons.mark_email_read,
                               ),
                             );
                           },
@@ -463,7 +446,9 @@ class _OTPVerificationScreenState extends ConsumerState<OTPVerificationScreen>
                         Text(
                           'Verify Your Email',
                           style: TextStyle(
-                            fontSize: size.width * 0.07,
+                            fontSize: (size.width * 0.07)
+                                .clamp(20.0, 26.0)
+                                .toDouble(),
                             fontWeight: FontWeight.bold,
                             color: AppColors.textPrimary,
                           ),
@@ -502,14 +487,17 @@ class _OTPVerificationScreenState extends ConsumerState<OTPVerificationScreen>
 
                   // OTP Input Fields
                   Container(
-                    padding: const EdgeInsets.all(30),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 14,
+                      vertical: 22,
+                    ),
                     decoration: BoxDecoration(
                       color: Colors.white,
                       borderRadius: BorderRadius.circular(20),
                       boxShadow: [
                         BoxShadow(
-                          color: Colors.black.withOpacity(0.1),
-                          blurRadius: 20,
+                          color: Colors.black.withOpacity(0.04),
+                          blurRadius: 10,
                           offset: const Offset(0, 10),
                         ),
                       ],
@@ -531,7 +519,14 @@ class _OTPVerificationScreenState extends ConsumerState<OTPVerificationScreen>
                           mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                           children: List.generate(
                             6,
-                            (index) => _buildOTPField(index),
+                            (index) => Flexible(
+                              child: Padding(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 2,
+                                ),
+                                child: _buildOTPField(index),
+                              ),
+                            ),
                           ),
                         ),
 
@@ -545,7 +540,7 @@ class _OTPVerificationScreenState extends ConsumerState<OTPVerificationScreen>
                               vertical: 6,
                             ),
                             decoration: BoxDecoration(
-                              color: Colors.blue.withOpacity(0.1),
+                              color: AppColors.link.withOpacity(0.1),
                               borderRadius: BorderRadius.circular(20),
                             ),
                             child: Row(
@@ -557,7 +552,7 @@ class _OTPVerificationScreenState extends ConsumerState<OTPVerificationScreen>
                                   child: CircularProgressIndicator(
                                     strokeWidth: 2,
                                     valueColor: AlwaysStoppedAnimation<Color>(
-                                      Colors.blue,
+                                      AppColors.link,
                                     ),
                                   ),
                                 ),
@@ -566,7 +561,7 @@ class _OTPVerificationScreenState extends ConsumerState<OTPVerificationScreen>
                                   'Auto-verifying...',
                                   style: TextStyle(
                                     fontSize: 12,
-                                    color: Colors.blue.shade700,
+                                    color: AppColors.link,
                                     fontWeight: FontWeight.w500,
                                   ),
                                 ),
@@ -589,7 +584,7 @@ class _OTPVerificationScreenState extends ConsumerState<OTPVerificationScreen>
                             borderRadius: BorderRadius.circular(15),
                             boxShadow: [
                               BoxShadow(
-                                color: AppColors.primary.withOpacity(0.4),
+                                color: AppColors.primary.withOpacity(0.12),
                                 blurRadius: 15,
                                 offset: const Offset(0, 8),
                               ),
@@ -646,8 +641,10 @@ class _OTPVerificationScreenState extends ConsumerState<OTPVerificationScreen>
                         const SizedBox(height: 20),
 
                         // Resend Section
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.center,
+                        Wrap(
+                          alignment: WrapAlignment.center,
+                          crossAxisAlignment: WrapCrossAlignment.center,
+                          spacing: 4,
                           children: [
                             const Text(
                               "Didn't receive the code?",
@@ -656,7 +653,7 @@ class _OTPVerificationScreenState extends ConsumerState<OTPVerificationScreen>
                                 fontSize: 15,
                               ),
                             ),
-                            const SizedBox(width: 4),
+
                             if (_canResend)
                               TextButton(
                                 onPressed: isResending ? null : _resendOTP,
@@ -716,15 +713,17 @@ class _OTPVerificationScreenState extends ConsumerState<OTPVerificationScreen>
                   Container(
                     padding: const EdgeInsets.all(20),
                     decoration: BoxDecoration(
-                      color: Colors.blue.withOpacity(0.1),
+                      color: AppColors.link.withOpacity(0.1),
                       borderRadius: BorderRadius.circular(15),
-                      border: Border.all(color: Colors.blue.withOpacity(0.3)),
+                      border: Border.all(
+                        color: AppColors.link.withOpacity(0.3),
+                      ),
                     ),
                     child: Row(
                       children: [
                         const Icon(
                           Icons.info_outline,
-                          color: Colors.blue,
+                          color: AppColors.link,
                           size: 20,
                         ),
                         const SizedBox(width: 12),
@@ -737,7 +736,7 @@ class _OTPVerificationScreenState extends ConsumerState<OTPVerificationScreen>
                                 style: TextStyle(
                                   fontSize: 14,
                                   fontWeight: FontWeight.w600,
-                                  color: Colors.blue.shade700,
+                                  color: AppColors.link,
                                 ),
                               ),
                               const SizedBox(height: 4),
@@ -745,7 +744,7 @@ class _OTPVerificationScreenState extends ConsumerState<OTPVerificationScreen>
                                 'The verification code may be in your spam or junk folder.',
                                 style: TextStyle(
                                   fontSize: 13,
-                                  color: Colors.blue.shade600,
+                                  color: AppColors.link,
                                 ),
                               ),
                             ],

@@ -16,8 +16,6 @@ class CreateTicketRepository {
     CreateTicketRequest createTicketRequest,
   ) async {
     try {
-      log('📝 Creating ticket: ${createTicketRequest.toJson()}');
-
       final response = await _restClient.createTicketRequest(
         createTicketRequest,
       );

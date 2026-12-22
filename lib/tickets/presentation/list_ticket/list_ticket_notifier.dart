@@ -15,47 +15,69 @@ class ListTicketsNotifier extends Notifier<ListTicketsState> {
     return ListTicketsState.initial();
   }
 
-  // FIXED: Remove status parameter to fetch ALL tickets
+  int _request = 0;
   Future<void> listTickets({int page = 1}) async {
-    state = state.copyWith(listTicketsState: LoadState.loading);
-
-    // Don't send status parameter - fetch all tickets
-    final data = ListTicketsRequest(
-      process: "au_mobile_ticket",
-      cmd: "list_tickets",
-      page: page,
-      perPage: 20,
-    );
-
+    final more = page > 1;
+    final previous = state.listTicketsResponse?.data;
+    if (more &&
+        (state.listTicketsState != LoadState.idle ||
+            previous?.pagination?.page != page - 1)) {
+      return;
+    }
+    final request = ++_request;
+    state = more
+        ? state.copyWith(listTicketsState: LoadState.loadmore)
+        : ListTicketsState(listTicketsState: LoadState.loading);
     try {
-      final response = await _listTicketsRepository.listTickets(data);
-
-      // Extract the actual ListTicketsResponse from BaseResponse
-      final ListTicketsResponse value = response.data!;
-
-      // Check if the API call was successful
-      if (value.status == false || value.data == null) {
-        throw Exception(value.serverMessage ?? 'Failed to fetch tickets data');
+      final response = await _listTicketsRepository.listTickets(
+        ListTicketsRequest(
+          process: 'au_mobile_ticket',
+          cmd: 'list_tickets',
+          page: page,
+          perPage: 20,
+        ),
+      );
+      if (request != _request) return;
+      final value = response.data;
+      final data = value?.data;
+      if (value == null ||
+          value.status == false ||
+          data == null ||
+          (more && data.pagination?.page != page)) {
+        throw StateError('Could not load tickets');
       }
-
-      // Success case - update state with the full ListTicketsResponse
-      state = state.copyWith(
+      final ids = <Object>{};
+      state = ListTicketsState(
         listTicketsState: LoadState.idle,
-        listTicketsResponse: value,
-        errorMessage: null,
+        listTicketsResponse: more
+            ? ListTicketsResponse(
+                status: true,
+                data: TicketsData(
+                  pagination: data.pagination,
+                  trueResponse: data.trueResponse,
+                  tickets: [
+                    for (final ticket in [
+                      ...?previous?.tickets,
+                      ...?data.tickets,
+                    ])
+                      if (ids.add(ticket.id ?? ticket.ticketNumber ?? ticket))
+                        ticket,
+                  ],
+                ),
+              )
+            : value,
       );
-    } catch (e) {
-      // Error case - update state with error
-      state = state.copyWith(
-        listTicketsState: LoadState.idle,
-        errorMessage: e.toString(),
-        listTicketsResponse: null,
-      );
+    } catch (error) {
+      if (request == _request) {
+        state = state.copyWith(
+          listTicketsState: LoadState.idle,
+          errorMessage: error.toString(),
+        );
+      }
     }
   }
 }
 
-// CORRECT - keeps state across tab switches
 final listTicketsNotifierProvider =
     NotifierProvider<ListTicketsNotifier, ListTicketsState>(
       ListTicketsNotifier.new,

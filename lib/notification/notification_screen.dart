@@ -107,7 +107,10 @@ class NotificationsScreen extends ConsumerWidget {
             onPressed: () => Navigator.of(context).pop(true),
             child: const Text(
               'Clear all',
-              style: TextStyle(color: Colors.red, fontWeight: FontWeight.w600),
+              style: TextStyle(
+                color: AppColors.error,
+                fontWeight: FontWeight.w600,
+              ),
             ),
           ),
         ],
@@ -150,10 +153,20 @@ class NotificationsScreen extends ConsumerWidget {
                 physics: const AlwaysScrollableScrollPhysics(),
                 children: [
                   SizedBox(height: MediaQuery.of(context).size.height * 0.25),
-                  Icon(
-                    Icons.notifications_none,
-                    size: 64,
-                    color: AppColors.textSecondary.withOpacity(0.5),
+                  Center(
+                    child: Container(
+                      width: 64,
+                      height: 64,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        gradient: AppColors.brandWash,
+                      ),
+                      child: const Icon(
+                        Icons.notifications_none_rounded,
+                        size: 30,
+                        color: AppColors.link,
+                      ),
+                    ),
                   ),
                   const SizedBox(height: 12),
                   Text(
@@ -178,110 +191,115 @@ class NotificationsScreen extends ConsumerWidget {
               )
             : ListView.separated(
                 physics: const AlwaysScrollableScrollPhysics(),
-                padding: const EdgeInsets.symmetric(vertical: 8),
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
                 itemCount: notifications.length,
-                separatorBuilder: (_, _) =>
-                    Divider(height: 1, color: AppColors.border),
+                separatorBuilder: (_, _) => const SizedBox(height: 10),
                 itemBuilder: (context, index) {
                   final n = notifications[index];
-                  return Dismissible(
-                    key: ValueKey(n.id),
-                    direction: DismissDirection.endToStart,
-                    background: Container(
-                      color: Colors.red,
-                      alignment: Alignment.centerRight,
-                      padding: const EdgeInsets.only(right: 20),
-                      child: const Icon(Icons.delete, color: Colors.white),
-                    ),
-                    onDismissed: (_) => notifier.delete(n.id),
-                    child: InkWell(
-                      onTap: () {
-                        notifier.markAsRead(n.id);
-                        _showDetails(context, n);
-                      },
-                      child: Container(
-                        color: n.isRead
-                            ? Colors.transparent
-                            : AppColors.primary.withOpacity(0.05),
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 16,
-                          vertical: 12,
-                        ),
-                        child: Row(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Container(
-                              width: 36,
-                              height: 36,
-                              decoration: BoxDecoration(
-                                color: AppColors.primary.withOpacity(0.1),
-                                borderRadius: BorderRadius.circular(8),
+                  return Card(
+                    margin: EdgeInsets.zero,
+                    clipBehavior: Clip.antiAlias,
+                    child: Dismissible(
+                      key: ValueKey(n.id),
+                      direction: DismissDirection.endToStart,
+                      background: Container(
+                        color: AppColors.error,
+                        alignment: Alignment.centerRight,
+                        padding: const EdgeInsets.only(right: 20),
+                        child: const Icon(Icons.delete, color: Colors.white),
+                      ),
+                      onDismissed: (_) => notifier.delete(n.id),
+                      child: InkWell(
+                        onTap: () {
+                          notifier.markAsRead(n.id);
+                          _showDetails(context, n);
+                        },
+                        child: Container(
+                          color: n.isRead
+                              ? Colors.white
+                              : const Color(0xFFF8F6FF),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 16,
+                            vertical: 12,
+                          ),
+                          child: Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Container(
+                                width: 36,
+                                height: 36,
+                                decoration: BoxDecoration(
+                                  color: AppColors.primarySoft,
+                                  borderRadius: BorderRadius.circular(8),
+                                ),
+                                child: Icon(
+                                  n.isRead
+                                      ? Icons.notifications_none_rounded
+                                      : Icons.notifications_rounded,
+                                  size: 18,
+                                  color: AppColors.link,
+                                ),
                               ),
-                              child: Icon(
-                                Icons.notifications,
-                                size: 18,
-                                color: AppColors.primary,
-                              ),
-                            ),
-                            const SizedBox(width: 12),
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Row(
-                                    children: [
-                                      Expanded(
-                                        child: Text(
-                                          n.title,
-                                          maxLines: 1,
-                                          overflow: TextOverflow.ellipsis,
-                                          style: TextStyle(
-                                            fontSize: 14,
-                                            fontWeight: n.isRead
-                                                ? FontWeight.w500
-                                                : FontWeight.w700,
-                                            color: AppColors.textPrimary,
+                              const SizedBox(width: 12),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Row(
+                                      children: [
+                                        Expanded(
+                                          child: Text(
+                                            n.title,
+                                            maxLines: 1,
+                                            overflow: TextOverflow.ellipsis,
+                                            style: TextStyle(
+                                              fontSize: 14,
+                                              fontWeight: n.isRead
+                                                  ? FontWeight.w500
+                                                  : FontWeight.w700,
+                                              color: AppColors.textPrimary,
+                                            ),
                                           ),
+                                        ),
+                                        if (!n.isRead)
+                                          Container(
+                                            width: 8,
+                                            height: 8,
+                                            margin: const EdgeInsets.only(
+                                              left: 8,
+                                            ),
+                                            decoration: BoxDecoration(
+                                              color: AppColors.link,
+                                              shape: BoxShape.circle,
+                                            ),
+                                          ),
+                                      ],
+                                    ),
+                                    if (n.body.isNotEmpty) ...[
+                                      const SizedBox(height: 2),
+                                      Text(
+                                        n.body,
+                                        maxLines: 2,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: TextStyle(
+                                          fontSize: 13,
+                                          color: AppColors.textSecondary,
                                         ),
                                       ),
-                                      if (!n.isRead)
-                                        Container(
-                                          width: 8,
-                                          height: 8,
-                                          margin: const EdgeInsets.only(
-                                            left: 8,
-                                          ),
-                                          decoration: BoxDecoration(
-                                            color: AppColors.primary,
-                                            shape: BoxShape.circle,
-                                          ),
-                                        ),
                                     ],
-                                  ),
-                                  if (n.body.isNotEmpty) ...[
-                                    const SizedBox(height: 2),
+                                    const SizedBox(height: 4),
                                     Text(
-                                      n.body,
-                                      maxLines: 2,
-                                      overflow: TextOverflow.ellipsis,
+                                      _timeAgo(n.receivedAt),
                                       style: TextStyle(
-                                        fontSize: 13,
+                                        fontSize: 11,
                                         color: AppColors.textSecondary,
                                       ),
                                     ),
                                   ],
-                                  const SizedBox(height: 4),
-                                  Text(
-                                    _timeAgo(n.receivedAt),
-                                    style: TextStyle(
-                                      fontSize: 11,
-                                      color: AppColors.textSecondary,
-                                    ),
-                                  ),
-                                ],
+                                ),
                               ),
-                            ),
-                          ],
+                            ],
+                          ),
                         ),
                       ),
                     ),

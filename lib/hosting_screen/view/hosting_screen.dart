@@ -355,7 +355,7 @@ class _HostingScreenState extends ConsumerState<HostingScreen> {
       child: Container(
         padding: EdgeInsets.all(15),
         decoration: BoxDecoration(
-          color: isCurrent ? Color(0xFFF0F4FF) : Colors.white,
+          color: isCurrent ? AppColors.primarySoft : Colors.white,
           borderRadius: BorderRadius.circular(10),
           border: Border.all(
             color: isCurrent ? AppColors.primary : AppColors.border,

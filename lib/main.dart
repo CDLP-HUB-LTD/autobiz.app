@@ -60,7 +60,7 @@ class MyApp extends StatelessWidget {
     return MaterialApp(
       debugShowCheckedModeBanner: false,
       title: 'AutoBiz',
-      theme: buildAutobizTheme(),
+      theme: buildAutoBizTheme(),
       home: const LoginScreen(),
 
       // ✅ Dynamic route generation

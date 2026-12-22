@@ -1,3 +1,5 @@
+import 'package:autobiz_app/const/app_colors.dart';
+import 'package:autobiz_app/transaction_screen/view/wallet_entry.dart';
 import 'package:autobiz_app/data/api_client.dart';
 import 'package:autobiz_app/transaction_screen/view/transaction_screen.dart';
 import 'package:dio/dio.dart';
@@ -6,6 +8,95 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
+  test('Wallet direction uses movement and avoids guessing from words', () {
+    String format(String process, String amount, [String? movement]) =>
+        WalletEntry({
+          'process': process,
+          'amount': amount,
+          'movement': movement,
+        }).displayAmount;
+    expect(format('Hosting', '₦3,625.00', 'out'), '−₦3,625.00');
+    expect(format('Hosting', '3,625.00'), '₦3,625.00');
+    expect(format('Refund In', '45'), '+₦45.00');
+    expect(format('Payment Out', '45', 'in'), '+₦45.00');
+    expect(format('out', '-0.00'), '₦0.00');
+    expect(format('in', 'invalid'), '—');
+  });
+
+  testWidgets('Activity shows full details and filters by movement', (
+    tester,
+  ) async {
+    final dio = Dio(BaseOptions(baseUrl: 'https://example.invalid/'));
+    addTearDown(dio.close);
+    final date = DateTime.now().toIso8601String();
+    final rows = [
+      {
+        'wallet_id': 12,
+        'purpose': 'Autobiz hosting',
+        'date': date,
+        'amount': '3200',
+        'movement': 'out',
+        'process': 'Hosting',
+        'status': 'Completed',
+      },
+      {
+        'wallet_id': 13,
+        'purpose': 'Deposit',
+        'date': date,
+        'amount': '4800',
+        'movement': 'in',
+      },
+      {
+        'wallet_id': 14,
+        'purpose': 'Trial',
+        'date': date,
+        'amount': 0,
+        'movement': 'out',
+      },
+    ];
+    dio.interceptors.add(
+      InterceptorsWrapper(
+        onRequest: (options, handler) {
+          handler.resolve(
+            Response(
+              requestOptions: options,
+              statusCode: 200,
+              data: {'status': true, 'data': rows},
+            ),
+          );
+        },
+      ),
+    );
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [apiDioProvider.overrideWithValue(dio)],
+        child: const MaterialApp(home: TransactionsScreen()),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Today'), findsOneWidget);
+    Color? amountColor(String amount) =>
+        tester.widget<Text>(find.text(amount)).style?.color;
+    expect(amountColor('−₦3,200.00'), AppColors.error);
+    expect(amountColor('+₦4,800.00'), AppColors.success);
+    expect(amountColor('₦0.00'), AppColors.ink);
+    await tester.tap(find.text('Money out'));
+    await tester.pumpAndSettle();
+    expect(find.text('Deposit'), findsNothing);
+    expect(find.text('Trial'), findsNothing);
+    await tester.tap(find.text('AutoBiz hosting'));
+    await tester.pumpAndSettle();
+    expect(find.text('Transaction details'), findsOneWidget);
+    expect(find.text('12'), findsOneWidget);
+    expect(find.text('Completed'), findsOneWidget);
+    await tester.tap(find.byType(CloseButton));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Money in'));
+    await tester.pumpAndSettle();
+    expect(find.text('Deposit'), findsOneWidget);
+    expect(find.text('AutoBiz hosting'), findsNothing);
+  });
+
   testWidgets(
     'Activity appends pages, deduplicates recent rows and resets on refresh',
     (tester) async {

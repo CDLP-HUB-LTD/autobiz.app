@@ -57,12 +57,12 @@ class ArenaRepository {
 
   static ArenaException _failure(ArenaData result) {
     if (result['error_code']?.toString() == '1946') {
-      return const ArenaException('Sign in again to use Autobiz Arena.');
+      return const ArenaException('Sign in again to use AutoBiz Arena.');
     }
     final message = _message(result);
     if (message.startsWith('Invalid Process:')) {
       return const ArenaException(
-        'Autobiz Arena is currently unavailable on the mobile server.',
+        'AutoBiz Arena is currently unavailable on the mobile server.',
       );
     }
     return ArenaException(
@@ -79,7 +79,7 @@ class ArenaRepository {
   static String _message(Object? value) {
     final message = arenaMap(value)['server_message']?.toString().trim();
     return message == null || message.isEmpty
-        ? 'Autobiz returned an unexpected response.'
+        ? 'AutoBiz returned an unexpected response.'
         : message;
   }
 }

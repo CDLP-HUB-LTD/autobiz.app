@@ -196,19 +196,33 @@ extension _ArenaCatalogActions on _ArenaSectionState {
       bool outlined = false,
     }) {
       final onPressed = _busy ? null : () => _run(handler);
-      final child = Text(label);
+      final child = FittedBox(
+        fit: BoxFit.scaleDown,
+        child: Text(label, maxLines: 1),
+      );
       actions.add(
         primary
             ? FilledButton(
-                style: compact
-                    ? _arenaButtonStyle.merge(autobizCompactActionStyle)
-                    : _arenaButtonStyle,
+                style: _arenaButtonStyle.copyWith(
+                  padding: const WidgetStatePropertyAll(
+                    EdgeInsets.symmetric(horizontal: 10),
+                  ),
+                ),
                 onPressed: onPressed,
                 child: child,
               )
             : outlined
             ? OutlinedButton(
-                style: compact ? autobizCompactActionStyle : null,
+                style: OutlinedButton.styleFrom(
+                  minimumSize: const Size(72, 46),
+                  shape: const StadiumBorder(),
+                  foregroundColor: AppColors.link,
+                  side: const BorderSide(color: AppColors.link),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 9,
+                    vertical: 10,
+                  ),
+                ),
                 onPressed: onPressed,
                 child: child,
               )
@@ -252,11 +266,6 @@ extension _ArenaCatalogActions on _ArenaSectionState {
     final isFree = row['is_free'] == true;
     if (_catalog?.itemType case final type?) {
       if (canBuy) {
-        action(
-          isFree ? 'Activate' : 'Buy now',
-          () => _buyItem(row, type),
-          primary: true,
-        );
         if (canPayInInstallments) {
           action(
             'Pay Small-Small',
@@ -264,6 +273,11 @@ extension _ArenaCatalogActions on _ArenaSectionState {
             outlined: true,
           );
         }
+        action(
+          isFree ? 'Activate' : 'Buy now',
+          () => _buyItem(row, type),
+          primary: true,
+        );
       }
     }
     if (command == 'get_owned_features' &&
@@ -316,10 +330,6 @@ extension _ArenaCatalogActions on _ArenaSectionState {
       if (command == 'get_owned_features' && row['is_enabled'] is bool)
         row['is_enabled'] == true ? 'Enabled' : 'Disabled',
       if (amount != null) _money(amount),
-      if (command == 'get_purchase_history') ...[
-        arenaText(row['source_label']),
-        'Balance before: ${_money(row['balance_before'])} · After: ${_money(row['balance_after'])}',
-      ],
       for (final field in [
         'purchased_at',
         'current_period_due_date',
@@ -330,25 +340,45 @@ extension _ArenaCatalogActions on _ArenaSectionState {
         'preferred_date',
         'sla_state',
       ])
-        if (arenaText(row[field]).isNotEmpty) arenaText(row[field]),
+        if (arenaText(row[field]).isNotEmpty)
+          _displayTime(arenaText(row[field])),
       for (final field in ['gifts', 'items'])
         if (arenaRows(row[field]).isNotEmpty)
           'Includes ${arenaRows(row[field]).map(_rowName).where((name) => name.isNotEmpty).join(', ')}',
     ].where((value) => value.isNotEmpty).toList();
 
-    final title = name.isEmpty ? _catalog!.label : name;
+    final title = _displayName(name.isEmpty ? _catalog!.label : name);
+    if (_purchaseHistory) {
+      return _PurchaseCard(
+        row,
+        _busy || (description.isEmpty && video == null)
+            ? null
+            : () => _showProductDetails(
+                title,
+                _displayName(description),
+                row,
+                video,
+              ),
+      );
+    }
     final hasDetails =
         description.isNotEmpty || video != null || command == 'get_mobile_apps';
     if (hasDetails) {
       actions.insert(
         0,
         TextButton.icon(
-          style: compact ? autobizCompactActionStyle : null,
+          style: TextButton.styleFrom(
+            minimumSize: const Size(48, 44),
+            padding: const EdgeInsets.symmetric(horizontal: 4),
+          ),
           onPressed: _busy
               ? null
               : () => _showProductDetails(title, description, row, video),
           icon: compact ? null : const Icon(Icons.info_outline, size: 18),
-          label: const Text('View details'),
+          label: const FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text('View details', maxLines: 1),
+          ),
         ),
       );
     }
@@ -379,12 +409,8 @@ extension _ArenaCatalogActions on _ArenaSectionState {
         originalAmount: row['original_price'],
         recommended: row['is_recommended'] == true,
         upgrade: row['is_upgrade'] == true,
-        alignActionsRight:
-            actions.length == 3 &&
-            hasDetails &&
-            canPayInInstallments &&
-            !isFree,
-        actions: actions,
+        detailsAction: hasDetails ? actions.first : null,
+        actions: hasDetails ? actions.sublist(1) : actions,
       );
     }
     return _panel(title, details, actions);
@@ -402,69 +428,93 @@ extension _ArenaCatalogActions on _ArenaSectionState {
       context: context,
       builder: (context) => Dialog(
         constraints: const BoxConstraints(maxWidth: 640),
-        insetPadding: const EdgeInsets.all(24),
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(24),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Row(
+        insetPadding: const EdgeInsets.all(16),
+        backgroundColor: Colors.white,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+        clipBehavior: Clip.antiAlias,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              padding: const EdgeInsets.only(
+                left: 20,
+                right: 8,
+                top: 6,
+                bottom: 6,
+              ),
+              decoration: BoxDecoration(gradient: AppColors.brandWash),
+              child: Row(
                 children: [
-                  Expanded(
-                    child: Text(
-                      title,
-                      style: _headingStyle.copyWith(fontSize: 22),
-                    ),
-                  ),
+                  const Expanded(child: Text('Details', style: _headingStyle)),
                   IconButton(
                     tooltip: 'Close details',
-                    onPressed: () => Navigator.of(context).pop(),
-                    icon: const Icon(Icons.close),
+                    onPressed: () => Navigator.pop(context),
+                    icon: const Icon(Icons.close_rounded),
                   ),
                 ],
               ),
-              if (version.isNotEmpty || platform.isNotEmpty)
-                Padding(
-                  padding: const EdgeInsets.only(top: 8),
-                  child: Text(
-                    [
-                      platform,
-                      version,
-                    ].where((text) => text.isNotEmpty).join(' · '),
-                    style: _detailStyle,
-                  ),
-                ),
-              if (description.isNotEmpty)
-                Padding(
-                  padding: const EdgeInsets.only(top: 16),
-                  child: _ArenaDescription(description),
-                ),
-              for (final price in arenaRows(row['price_breakdown']))
-                if (_rowName(price).isNotEmpty)
-                  ListTile(
-                    contentPadding: EdgeInsets.zero,
-                    title: Text(_rowName(price)),
-                    trailing: Text(_money(price['price'] ?? price['amount'])),
-                  ),
-              if (video != null) ...[
-                const SizedBox(height: 12),
-                Align(
-                  alignment: AlignmentDirectional.centerStart,
-                  child: TextButton.icon(
-                    onPressed: () => Navigator.of(context).push(
-                      MaterialPageRoute<void>(
-                        builder: (_) =>
-                            ArenaVideoScreen(title: title, video: video),
+            ),
+            Flexible(
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.all(20),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Text(title, style: _headingStyle.copyWith(fontSize: 20)),
+                    if (version.isNotEmpty || platform.isNotEmpty)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 8),
+                        child: Text(
+                          [
+                            platform,
+                            version,
+                          ].where((text) => text.isNotEmpty).join(' · '),
+                          style: _detailStyle,
+                        ),
                       ),
-                    ),
-                    icon: const Icon(Icons.play_circle_outline),
-                    label: const Text('Watch video'),
-                  ),
+                    if (description.isNotEmpty)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 16),
+                        child: _ArenaDescription(description),
+                      ),
+                    for (final price in arenaRows(row['price_breakdown']))
+                      if (_rowName(price).isNotEmpty)
+                        Padding(
+                          padding: const EdgeInsets.only(top: 10),
+                          child: Wrap(
+                            alignment: WrapAlignment.spaceBetween,
+                            spacing: 8,
+                            children: [
+                              Text(_rowName(price), style: _detailStyle),
+                              Text(
+                                _money(price['price'] ?? price['amount']),
+                                style: _headingStyle,
+                              ),
+                            ],
+                          ),
+                        ),
+                    if (video != null) ...[
+                      const SizedBox(height: 12),
+                      Align(
+                        alignment: AlignmentDirectional.centerStart,
+                        child: TextButton.icon(
+                          onPressed: () => Navigator.of(context).push(
+                            MaterialPageRoute<void>(
+                              builder: (_) =>
+                                  ArenaVideoScreen(title: title, video: video),
+                            ),
+                          ),
+                          icon: const Icon(Icons.play_circle_outline),
+                          label: const Text('Watch video'),
+                        ),
+                      ),
+                    ],
+                  ],
                 ),
-              ],
-            ],
-          ),
+              ),
+            ),
+          ],
         ),
       ),
     );
@@ -605,15 +655,16 @@ Widget _panel(
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text(title, style: _headingStyle),
+        Text(_displayName(title), style: _headingStyle),
         for (final detail in details)
           Padding(
             padding: const EdgeInsets.only(top: 4),
-            child: _ArenaDescription(detail),
+            child: _ArenaDescription(_displayName(detail)),
           ),
         if (actions.isNotEmpty) ...[
           _arenaActionGap,
           Wrap(
+            alignment: WrapAlignment.end,
             spacing: 12,
             runSpacing: 10,
             crossAxisAlignment: WrapCrossAlignment.center,

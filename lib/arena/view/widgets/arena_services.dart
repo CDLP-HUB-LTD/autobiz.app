@@ -243,41 +243,83 @@ extension _ArenaServices on _ArenaSectionState {
     final agreement = arenaMap(extension['agreement']);
     return [
       if (current.isNotEmpty || planName.isNotEmpty)
-        _panel('Current hosting', [
-          activePlan.isLoading ? 'Checking current plan…' : planName,
-          if (!activePlan.isLoading && expires.isNotEmpty) 'Expires: $expires',
-          if (agreement.isNotEmpty)
-            'Payment extension: ${_money(agreement['total_payable'])} due ${agreement['deadline']}',
-          if (usage['bandwidth'] != null)
-            'Bandwidth: ${usage['bandwidth']} / ${usage['bandwidth_limit']} units',
-          if (usage['database_size_mb'] != null)
-            'Database: ${usage['database_size_mb']} MB / ${usage['database_limit_gb']} GB',
-        ]),
-      for (final plan in arenaRows(_data['plans']))
-        _panel(
-          _rowName(plan),
-          [
-            for (final price in arenaMap(plan['prices']).entries)
-              '${_humanize(price.key)}: ${_money(price.value)}',
-          ],
-          [
-            TextButton(
-              onPressed: _busy || activePlan.isLoading
-                  ? null
-                  : () => _run(() => _buyHosting(plan)),
-              child: Text(isCurrent(plan) ? 'Renew' : 'Select plan'),
+        _arenaCard(
+          Container(
+            decoration: BoxDecoration(gradient: AppColors.brandWash),
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              spacing: 6,
+              children: [
+                const Text(
+                  'Current hosting',
+                  style: TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
+                    color: AppColors.link,
+                  ),
+                ),
+                Text(
+                  activePlan.isLoading ? 'Checking current plan…' : planName,
+                  style: _headingStyle.copyWith(fontSize: 20),
+                ),
+                if (!activePlan.isLoading && expires.isNotEmpty)
+                  Text('Expires $expires'),
+                if (agreement.isNotEmpty)
+                  Text(
+                    'Payment extension: ${_money(agreement['total_payable'])} due ${agreement['deadline']}',
+                  ),
+                if (usage['bandwidth'] != null)
+                  _hostingMetric(
+                    'Bandwidth',
+                    "${usage['bandwidth']} / ${usage['bandwidth_limit'] ?? '—'} units",
+                  ),
+                if (usage['database_size_mb'] != null)
+                  _hostingMetric(
+                    'Database',
+                    "${usage['database_size_mb']} MB / ${usage['database_limit_gb'] ?? '—'} GB",
+                  ),
+              ],
             ),
-            if (!activePlan.isLoading &&
-                isCurrent(plan) &&
-                (plan['payment_extension_offered'] == true ||
-                    planName.toLowerCase() != arenaPlan.toLowerCase()) &&
-                extension['enabled'] == true &&
-                agreement.isEmpty)
-              _action(
-                '24-hour extension',
-                () => _buyHosting(plan, extension: true),
-              ),
-          ],
+          ),
+        ),
+      for (final plan in arenaRows(_data['plans']))
+        _arenaCard(
+          Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              spacing: 10,
+              children: [
+                Text(
+                  _rowName(plan),
+                  style: _headingStyle.copyWith(fontSize: 18),
+                ),
+                for (final price in arenaMap(plan['prices']).entries)
+                  _hostingMetric(
+                    toBeginningOfSentenceCase(_humanize(price.key)),
+                    _money(price.value),
+                  ),
+                FilledButton(
+                  style: _arenaButtonStyle,
+                  onPressed: _busy || activePlan.isLoading
+                      ? null
+                      : () => _run(() => _buyHosting(plan)),
+                  child: Text(isCurrent(plan) ? 'Renew' : 'Select plan'),
+                ),
+                if (!activePlan.isLoading &&
+                    isCurrent(plan) &&
+                    (plan['payment_extension_offered'] == true ||
+                        planName.toLowerCase() != arenaPlan.toLowerCase()) &&
+                    extension['enabled'] == true &&
+                    agreement.isEmpty)
+                  _action(
+                    '24-hour extension',
+                    () => _buyHosting(plan, extension: true),
+                  ),
+              ],
+            ),
+          ),
         ),
       if (usage.isNotEmpty)
         _panel('Capacity add-ons', const [], [
@@ -662,7 +704,7 @@ extension _ArenaServices on _ArenaSectionState {
     if (await _confirm(
       'Support plan auto-renewal',
       enable
-          ? 'Renew the support plan automatically from your Autobiz wallet.'
+          ? 'Renew the support plan automatically from your AutoBiz wallet.'
           : 'Stop automatic renewal for this support plan.',
     )) {
       await _submit(
@@ -932,3 +974,16 @@ num _checkoutTotal(ArenaData quote, String key) {
   }
   return total;
 }
+
+Widget _hostingMetric(String label, String value) => Wrap(
+  alignment: WrapAlignment.spaceBetween,
+  spacing: 8,
+  runSpacing: 2,
+  children: [
+    Text(label, style: _detailStyle.copyWith(fontSize: 13)),
+    Text(
+      value,
+      style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
+    ),
+  ],
+);

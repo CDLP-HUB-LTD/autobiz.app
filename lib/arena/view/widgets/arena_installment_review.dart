@@ -105,11 +105,8 @@ class _ArenaInstallmentReviewState extends State<_ArenaInstallmentReview> {
     final installments = offer.months == 1 ? 'installment' : 'installments';
     final itemLabel = widget.itemType == 'feature' ? 'feature' : 'item';
 
-    return AlertDialog(
-      actionsPadding: const EdgeInsets.fromLTRB(24, 8, 24, 20),
-      buttonPadding: const EdgeInsets.symmetric(horizontal: 4),
-      actionsOverflowButtonSpacing: 8,
-      scrollable: true,
+    return _reviewDialog(
+      context,
       title: const Text('Pay Small-Small'),
       content: SizedBox(
         width: 460,

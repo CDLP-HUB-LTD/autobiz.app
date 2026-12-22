@@ -1,3 +1,5 @@
+import 'package:autobiz_app/const/app_colors.dart';
+import 'package:intl/intl.dart';
 import 'package:autobiz_app/core/widgets/top_snack_bar.dart';
 import 'package:autobiz_app/login_screen/forgot_password/view/forgot_password_screen.dart';
 import 'package:autobiz_app/login_screen/presentation/biometric_sign_in.dart';
@@ -121,133 +123,275 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
     final enabled = supportsBiometricSignIn
         ? ref.watch(_biometricEnabledProvider)
         : null;
+    final fullName = name?.trim().isNotEmpty == true
+        ? name!.trim()
+        : account?.fullname?.trim() ?? '';
+    final username = account?.username?.trim() ?? '';
+    final initials = fullName
+        .split(RegExp(r'\s+'))
+        .where((word) => word.isNotEmpty)
+        .take(2)
+        .map((word) => word.characters.first)
+        .join()
+        .toUpperCase();
+
+    Widget info(
+      String label,
+      IconData icon, {
+      String? value,
+      VoidCallback? onTap,
+    }) => ListTile(
+      leading: Icon(icon, color: AppColors.link, size: 21),
+      title: Text(label),
+      subtitle: value == null ? null : Text(value.isEmpty ? 'Not set' : value),
+      trailing: onTap == null
+          ? null
+          : const Icon(Icons.chevron_right_rounded, size: 20),
+      onTap: onTap,
+    );
+
+    List<Widget> field(ProfileField item, IconData icon) {
+      if (profile == null) return [];
+      var value = profile.values[item.key];
+      if (!profile.editable && (value == null || value.isEmpty)) return [];
+      if (item == ProfileField.dob && value != null) {
+        final date = DateTime.tryParse(value);
+        if (date != null) value = DateFormat('d MMM y').format(date);
+      }
+      return [
+        info(
+          item.title,
+          icon,
+          value: value,
+          onTap: editable && profile.editable
+              ? () => _edit(profile, item)
+              : null,
+        ),
+      ];
+    }
+
+    Widget section(String title, List<Widget> rows) {
+      if (rows.isEmpty) return const SizedBox.shrink();
+      return Padding(
+        padding: const EdgeInsets.only(top: 22),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(
+              title,
+              style: Theme.of(
+                context,
+              ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold),
+            ),
+            const SizedBox(height: 10),
+            Card(
+              margin: EdgeInsets.zero,
+              clipBehavior: Clip.antiAlias,
+              child: ListTileTheme(
+                data: const ListTileThemeData(
+                  contentPadding: EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 3,
+                  ),
+                  horizontalTitleGap: 12,
+                  minLeadingWidth: 22,
+                  titleTextStyle: TextStyle(
+                    fontSize: 15,
+                    fontWeight: FontWeight.w600,
+                    color: AppColors.ink,
+                  ),
+                  subtitleTextStyle: TextStyle(
+                    fontSize: 13,
+                    height: 1.45,
+                    color: AppColors.textSecondary,
+                  ),
+                ),
+                child: Column(
+                  children: [
+                    for (final row in rows) ...[
+                      if (row != rows.first)
+                        const Divider(
+                          height: 1,
+                          indent: 50,
+                          endIndent: 16,
+                          color: AppColors.border,
+                        ),
+                      row,
+                    ],
+                  ],
+                ),
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+
+    final verification = <String>[
+      for (final entry in {
+        'BVN': account?.kyc?.isBvnVerified,
+        'NIN': account?.kyc?.isNinVerified,
+      }.entries)
+        if (entry.value == 'yes' || entry.value == 'no')
+          '${entry.key} · ${entry.value == 'yes' ? 'Verified' : 'Not verified'}',
+    ];
     return Scaffold(
+      backgroundColor: AppColors.background,
       appBar: AppBar(
         title: const Text('Profile'),
         actions: [
           if (result != null)
             IconButton(
               tooltip: 'Refresh Profile',
-              onPressed: _busy
+              onPressed: _busy || result.isLoading
                   ? null
                   : () => ref.invalidate(memberProfileProvider),
-              icon: const Icon(Icons.refresh),
+              icon: const Icon(Icons.refresh_rounded),
             ),
         ],
       ),
-      body: Center(
-        heightFactor: 1,
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 580),
-          child: ListView(
-            padding: const EdgeInsets.all(20),
-            children: [
-              Card(
-                child: Column(
-                  children: [
-                    const SizedBox(height: 20),
-                    const CircleAvatar(
-                      radius: 28,
-                      child: Icon(Icons.person_outline),
+      body: SafeArea(
+        top: false,
+        child: Center(
+          heightFactor: 1,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 580),
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.fromLTRB(20, 10, 20, 28),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Container(
+                    decoration: BoxDecoration(
+                      gradient: AppColors.brandWash,
+                      borderRadius: BorderRadius.circular(22),
                     ),
-                    const SizedBox(height: 12),
-                    Text(
-                      name?.isNotEmpty == true
-                          ? name!
-                          : account?.fullname ?? 'Your account',
-                      style: Theme.of(context).textTheme.titleLarge,
+                    padding: const EdgeInsets.all(18),
+                    child: Row(
+                      children: [
+                        CircleAvatar(
+                          radius: 28,
+                          backgroundColor: AppColors.ink,
+                          foregroundColor: Colors.white,
+                          child: initials.isEmpty
+                              ? const Icon(Icons.person_outline_rounded)
+                              : ExcludeSemantics(
+                                  child: Text(
+                                    initials,
+                                    style: const TextStyle(
+                                      fontWeight: FontWeight.bold,
+                                      fontSize: 18,
+                                    ),
+                                  ),
+                                ),
+                        ),
+                        const SizedBox(width: 14),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                fullName.isEmpty ? 'Your account' : fullName,
+                                style: Theme.of(context).textTheme.titleLarge
+                                    ?.copyWith(
+                                      fontSize: 20,
+                                      fontWeight: FontWeight.w800,
+                                    ),
+                              ),
+                              if (username.isNotEmpty)
+                                Text(
+                                  username,
+                                  semanticsLabel: 'Username, $username',
+                                  style: const TextStyle(
+                                    color: AppColors.secondary,
+                                    fontSize: 14,
+                                  ),
+                                ),
+                              if (profile != null)
+                                TextButton.icon(
+                                  style: TextButton.styleFrom(
+                                    padding: EdgeInsets.zero,
+                                    foregroundColor: AppColors.link,
+                                  ),
+                                  icon: const Icon(
+                                    Icons.edit_outlined,
+                                    size: 16,
+                                  ),
+                                  label: const Text('Edit Name'),
+                                  onPressed: editable
+                                      ? () => _edit(profile, ProfileField.name)
+                                      : null,
+                                ),
+                            ],
+                          ),
+                        ),
+                      ],
                     ),
-                    const SizedBox(height: 12),
-                    if (account?.username?.isNotEmpty == true)
-                      ListTile(
-                        title: const Text('Username'),
-                        subtitle: Text(account!.username!),
+                  ),
+                  if (result?.isLoading == true)
+                    const LinearProgressIndicator(),
+                  if (result?.hasError == true)
+                    TextButton(
+                      onPressed: () => ref.invalidate(memberProfileProvider),
+                      child: const Text(
+                        'Could not load profile. Tap to retry.',
                       ),
-                    if (result?.isLoading == true)
-                      const LinearProgressIndicator(),
-                    if (result?.hasError == true)
-                      TextButton(
-                        onPressed: () => ref.invalidate(memberProfileProvider),
-                        child: const Text(
-                          'Could not load profile. Tap to retry.',
+                    ),
+                  section('Personal details', [
+                    if (email.isNotEmpty || profile != null)
+                      info('Email', Icons.mail_outline_rounded, value: email),
+                    ...field(ProfileField.phone, Icons.phone_outlined),
+                    ...field(ProfileField.dob, Icons.cake_outlined),
+                  ]),
+                  section('Address', [
+                    ...field(ProfileField.street, Icons.home_outlined),
+                    ...field(ProfileField.location, Icons.location_on_outlined),
+                  ]),
+                  section('Security', [
+                    if (verification.isNotEmpty)
+                      info(
+                        'Identity verification',
+                        Icons.verified_user_outlined,
+                        value: verification.join('\n'),
+                      ),
+                    if (email.isNotEmpty)
+                      info(
+                        'Change Password',
+                        Icons.lock_outline_rounded,
+                        value: 'Verify a code sent to your account email.',
+                        onTap: () => Navigator.of(context).push(
+                          MaterialPageRoute<void>(
+                            builder: (_) => ForgotPasswordScreen(
+                              accountEmail: email.trim(),
+                            ),
+                          ),
                         ),
                       ),
-                    if (profile != null)
-                      ListTile(
-                        title: const Text('Edit Name'),
-                        leading: const Icon(Icons.edit_outlined),
-                        onTap: editable
-                            ? () => _edit(profile, ProfileField.name)
-                            : null,
+                    ...field(ProfileField.security, Icons.shield_outlined),
+                    if (enabled != null)
+                      SwitchListTile(
+                        secondary: const Icon(
+                          Icons.fingerprint,
+                          color: AppColors.link,
+                        ),
+                        title: const Text('Biometric sign-in'),
+                        subtitle: Text(
+                          enabled.hasError
+                              ? 'Could not read your device setting.'
+                              : 'Use your enrolled fingerprint or face on this device.',
+                        ),
+                        value: enabled.valueOrNull ?? false,
+                        onChanged: _busy || enabled.isLoading || account == null
+                            ? null
+                            : _setBiometrics,
                       ),
-                    if (email.isNotEmpty || profile != null)
-                      ListTile(
-                        title: const Text('Email'),
-                        subtitle: Text(email.isEmpty ? 'Not set' : email),
-                      ),
-                    if (profile != null)
-                      for (final field in ProfileField.values.skip(1))
-                        if (profile.editable ||
-                            field.key != null &&
-                                profile.values[field.key]!.isNotEmpty)
-                          ListTile(
-                            title: Text(field.title),
-                            subtitle: field.key == null
-                                ? null
-                                : Text(
-                                    profile.values[field.key]!.isEmpty
-                                        ? 'Not set'
-                                        : profile.values[field.key]!,
-                                  ),
-                            trailing: profile.editable
-                                ? const Icon(Icons.edit_outlined)
-                                : null,
-                            onTap: editable && profile.editable
-                                ? () => _edit(profile, field)
-                                : null,
-                          ),
-                    const SizedBox(height: 8),
-                  ],
-                ),
+                  ]),
+                  section('About you', [
+                    ...field(ProfileField.survey, Icons.campaign_outlined),
+                  ]),
+                ],
               ),
-              if (email.isNotEmpty) ...[
-                const SizedBox(height: 16),
-                Card(
-                  child: ListTile(
-                    leading: const Icon(Icons.lock_outline),
-                    title: const Text('Change Password'),
-                    subtitle: const Text(
-                      'Verify a code sent to your account email.',
-                    ),
-                    trailing: const Icon(Icons.chevron_right),
-                    onTap: () => Navigator.of(context).push(
-                      MaterialPageRoute<void>(
-                        builder: (_) =>
-                            ForgotPasswordScreen(accountEmail: email.trim()),
-                      ),
-                    ),
-                  ),
-                ),
-              ],
-              if (enabled != null) ...[
-                const SizedBox(height: 16),
-                Card(
-                  child: SwitchListTile(
-                    secondary: const Icon(Icons.fingerprint),
-                    title: const Text('Biometric sign-in'),
-                    subtitle: Text(
-                      enabled.hasError
-                          ? 'Could not read your device setting.'
-                          : 'Use your enrolled fingerprint or face on this device.',
-                    ),
-                    value: enabled.valueOrNull ?? false,
-                    onChanged: _busy || enabled.isLoading || account == null
-                        ? null
-                        : _setBiometrics,
-                  ),
-                ),
-              ],
-            ],
+            ),
           ),
         ),
       ),

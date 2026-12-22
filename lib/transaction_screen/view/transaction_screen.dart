@@ -1,5 +1,6 @@
 // ignore_for_file: deprecated_member_use, unused_element, unused_local_variable
 
+import 'package:autobiz_app/transaction_screen/view/wallet_entry.dart';
 import 'package:autobiz_app/core/widgets/top_snack_bar.dart';
 import 'package:autobiz_app/const/app_colors.dart';
 import 'package:autobiz_app/const/app_theme.dart';
@@ -40,6 +41,11 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
       builder: (context) => StatefulBuilder(
         builder: (context, update) => AlertDialog(
           title: const Text('Archived wallet'),
+          scrollable: true,
+          insetPadding: const EdgeInsets.symmetric(
+            horizontal: 20,
+            vertical: 24,
+          ),
           content: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
@@ -55,7 +61,9 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
                   if (year == now.year && month > now.month) month = now.month;
                 }),
               ),
+              const SizedBox(height: 12),
               DropdownButtonFormField<int>(
+                isExpanded: true,
                 key: ValueKey(year),
                 decoration: const InputDecoration(labelText: 'Month'),
                 initialValue: month,
@@ -121,42 +129,8 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
     ]);
   }
 
-  // Helper method to get transaction icon based on purpose and process
-  IconData _getTransactionIcon(Map<String, dynamic> transaction) {
-    String? purpose = transaction['purpose']?.toString().toLowerCase() ?? '';
-    String? process = transaction['process']?.toString().toLowerCase() ?? '';
-
-    // Check process type first
-    if (process.contains('in')) {
-      return Icons.account_balance_wallet; // Money coming in
-    } else if (process.contains('out')) {
-      return Icons.payment; // Money going out
-    }
-
-    // Check purpose keywords
-    if (purpose.contains('mtn') ||
-        purpose.contains('airtel') ||
-        purpose.contains('glo') ||
-        purpose.contains('9mobile')) {
-      return Icons.phone_android; // Airtime/Data
-    } else if (purpose.contains('domain')) {
-      return Icons.domain;
-    } else if (purpose.contains('hosting')) {
-      return Icons.cloud;
-    } else if (purpose.contains('ssl') || purpose.contains('security')) {
-      return Icons.security;
-    } else if (purpose.contains('email')) {
-      return Icons.email;
-    } else if (purpose.contains('funding') || purpose.contains('deposit')) {
-      return Icons.account_balance_wallet;
-    } else if (purpose.contains('payment') || purpose.contains('transaction')) {
-      return Icons.payment;
-    } else if (purpose.contains('refund')) {
-      return Icons.refresh;
-    }
-
-    return Icons.receipt; // Default icon
-  }
+  int _direction = 0;
+  bool _advanced = false;
 
   List<Map<String, dynamic>> get filteredTransactions {
     final getHistoryState = ref.watch(activityHistoryNotifierProvider);
@@ -210,7 +184,12 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
     if (minimum != null && (amount == null || amount < minimum)) return false;
     if (maximum != null && (amount == null || amount > maximum)) return false;
     return query.isEmpty ||
-        [row['purpose'], row['process'], row['status']].any(
+        [
+          row['purpose'],
+          row['process'],
+          row['status'],
+          row['wt_id'] ?? row['wallet_id'],
+        ].any(
           (value) => value?.toString().toLowerCase().contains(query) == true,
         );
   }
@@ -237,6 +216,7 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
       return 'The start date must be before or on the end date.';
     }
     setState(() {
+      _advanced = true;
       filterData = FilterData(
         process: 'all',
         archiveMonth: monthKey,
@@ -278,7 +258,17 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
     final recentHistoryState = ref.watch(recentHistoryNotifierProvider);
     final getHistoryState = ref.watch(activityHistoryNotifierProvider);
 
-    final transactions = filteredTransactions;
+    final response = getHistoryState.getHistoryResponse;
+    final transactions =
+        filteredTransactions
+            .map(WalletEntry.new)
+            .where((entry) => _direction == 0 || entry.direction == _direction)
+            .toList()
+          ..sort((a, b) => b.date!.compareTo(a.date!));
+    final days = <DateTime, List<WalletEntry>>{};
+    for (final entry in transactions) {
+      (days[DateUtils.dateOnly(entry.date!)] ??= []).add(entry);
+    }
     final isLoading =
         (getHistoryState.getHistoryState.isLoading ||
             (archive == null &&
@@ -307,181 +297,243 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
           ),
         ],
       ),
-      body: Column(
-        children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(20, 6, 20, 12),
-            child: Row(
-              children: [
-                Expanded(
-                  child: TextField(
-                    controller: searchController,
-                    onChanged: (value) => setState(() {}),
-                    decoration: InputDecoration(
-                      hintText: archive == null
-                          ? 'Search transactions'
-                          : 'Search loaded records',
-                      isDense: true,
-                      prefixIcon: const Icon(Icons.search_rounded),
-                      fillColor: Colors.white,
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 8),
-                IconButton.filledTonal(
-                  tooltip: 'Advanced Filters',
-                  onPressed: () => _showAdvancedFilters(context),
-                  icon: const Icon(Icons.tune_rounded),
-                ),
-              ],
-            ),
-          ),
-
-          // Error State
-          if (getHistoryState.getHistoryState.isError ||
-              (archive == null &&
-                  recentHistoryState.recentHistoryState.isError))
-            Container(
-              color: Colors.red.shade50,
-              padding: EdgeInsets.all(16),
+      body: SafeArea(
+        top: false,
+        bottom: false,
+        child: Column(
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 10, 20, 12),
               child: Row(
                 children: [
-                  Icon(Icons.error_outline, color: Colors.red),
-                  SizedBox(width: 8),
                   Expanded(
-                    child: Text(
-                      'Failed to load transactions. Please try again.',
-                      style: TextStyle(color: Colors.red),
+                    child: TextField(
+                      controller: searchController,
+                      onChanged: (_) => setState(() {}),
+                      textInputAction: TextInputAction.search,
+                      decoration: InputDecoration(
+                        hintText: archive == null
+                            ? 'Search transactions'
+                            : 'Search loaded records',
+                        isDense: true,
+                        prefixIcon: const Icon(Icons.search_rounded),
+                        suffixIcon: searchController.text.isEmpty
+                            ? null
+                            : IconButton(
+                                onPressed: () =>
+                                    setState(searchController.clear),
+                                icon: const Icon(Icons.close_rounded),
+                                tooltip: 'Clear search',
+                              ),
+                      ),
                     ),
                   ),
-                  TextButton(
-                    onPressed: _loadTransactions,
-                    child: Text('Retry'),
+                  const SizedBox(width: 10),
+                  IconButton.filled(
+                    tooltip: 'Advanced Filters',
+                    style: IconButton.styleFrom(
+                      minimumSize: const Size.square(50),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(15),
+                      ),
+                      backgroundColor: _advanced
+                          ? AppColors.link
+                          : AppColors.ink,
+                    ),
+                    onPressed: () => _showAdvancedFilters(context),
+                    icon: const Icon(Icons.tune_rounded, size: 22),
                   ),
                 ],
               ),
             ),
-
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 4),
-            child: SizedBox(
-              width: double.infinity,
-              child: Wrap(
-                alignment: WrapAlignment.spaceBetween,
-                crossAxisAlignment: WrapCrossAlignment.center,
-                spacing: 12,
+            SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              padding: const EdgeInsets.symmetric(horizontal: 20),
+              child: Row(
                 children: [
-                  Text(
-                    transactions.length == 1
-                        ? '1 transaction'
-                        : '${transactions.length} transactions',
-                    style: const TextStyle(color: AppColors.textSecondary),
-                  ),
-                  TextButton(
-                    style: autobizCompactActionStyle,
-                    onPressed: _clearAllFilters,
-                    child: const Text('Clear filters'),
-                  ),
-                ],
-              ),
-            ),
-          ),
-
-          if (getHistoryState.getHistoryResponse?.hasMore == true)
-            TextButton(
-              onPressed: getHistoryState.getHistoryState.isLoadMore
-                  ? null
-                  : () => ref
-                        .read(activityHistoryNotifierProvider.notifier)
-                        .getHistory(filterData: filterData, more: true),
-              child: Text(
-                getHistoryState.getHistoryState.isLoadMore
-                    ? 'Loading…'
-                    : 'Load More Transactions',
-              ),
-            ),
-          // Transactions List
-          Expanded(
-            child: isLoading
-                ? Center(child: CircularProgressIndicator())
-                : transactions.isEmpty
-                ? getHistoryState.getHistoryResponse?.missingArchive == true
-                      ? const Center(
-                          child: Text('No archive available for this month.'),
-                        )
-                      : _buildEmptyState()
-                : RefreshIndicator(
-                    onRefresh: _loadTransactions,
-                    child: ListView.builder(
-                      physics: const AlwaysScrollableScrollPhysics(),
-                      padding: const EdgeInsets.fromLTRB(16, 2, 16, 16),
-                      itemCount: transactions.length,
-                      itemBuilder: (context, index) {
-                        final transaction = transactions[index];
-                        return _buildTransactionItem(transaction);
-                      },
-                    ),
-                  ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildTransactionItem(Map<String, dynamic> transaction) {
-    final credit =
-        transaction['process']?.toString().toLowerCase().contains('in') == true;
-    final color = credit ? AppColors.success : AppColors.error;
-    final rawAmount = num.tryParse(
-      transaction['amount']?.toString().replaceAll(',', '') ?? '',
-    );
-    final amount = NumberFormat.currency(
-      symbol: '₦',
-      decimalDigits: 2,
-    ).format(rawAmount?.isFinite == true ? rawAmount!.abs() : 0);
-    final theme = Theme.of(context).textTheme;
-    return Card(
-      margin: const EdgeInsets.only(bottom: 8),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-        child: Row(
-          children: [
-            CircleAvatar(
-              radius: 16,
-              backgroundColor: AppColors.primarySoft,
-              foregroundColor: AppColors.primary,
-              child: Icon(_getTransactionIcon(transaction), size: 17),
-            ),
-            const SizedBox(width: 10),
-            Expanded(
-              flex: 3,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    transaction['purpose']?.toString() ?? 'Transaction',
-                    style: theme.titleSmall,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                  if (transaction['date'] != null)
-                    Text(
-                      transaction['date'].toString(),
-                      style: theme.bodySmall?.copyWith(
-                        color: AppColors.textSecondary,
+                  for (final (value, label) in const [
+                    (0, 'All'),
+                    (1, 'Money in'),
+                    (-1, 'Money out'),
+                  ])
+                    Padding(
+                      padding: const EdgeInsets.only(right: 8),
+                      child: ChoiceChip(
+                        selected: _direction == value,
+                        onSelected: (_) => setState(() => _direction = value),
+                        showCheckmark: false,
+                        label: Text(label),
+                        labelStyle: TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w600,
+                          letterSpacing: 0,
+                          color: _direction == value
+                              ? Colors.white
+                              : AppColors.textSecondary,
+                        ),
+                        shape: const StadiumBorder(),
+                        side: BorderSide(
+                          color: _direction == value
+                              ? Colors.transparent
+                              : AppColors.border,
+                        ),
+                        backgroundColor: Colors.white,
+                        selectedColor: AppColors.link,
                       ),
                     ),
                 ],
               ),
             ),
-            const SizedBox(width: 8),
-            Flexible(
-              flex: 2,
-              child: Text(
-                rawAmount == null ? amount : '${credit ? '+' : '−'}$amount',
-                textAlign: TextAlign.end,
-                style: theme.labelLarge?.copyWith(color: color),
+            if (getHistoryState.getHistoryState.isError ||
+                (archive == null &&
+                    recentHistoryState.recentHistoryState.isError))
+              ListTile(
+                leading: const Icon(
+                  Icons.error_outline,
+                  color: AppColors.error,
+                ),
+                title: const Text('Could not load transactions.'),
+                trailing: TextButton(
+                  onPressed: _loadTransactions,
+                  child: const Text('Retry'),
+                ),
               ),
+            Expanded(
+              child: isLoading
+                  ? const Center(child: CircularProgressIndicator())
+                  : RefreshIndicator(
+                      onRefresh: _loadTransactions,
+                      child: ListView(
+                        key: ValueKey((
+                          monthKey,
+                          _direction,
+                          searchController.text,
+                          filterData,
+                        )),
+                        keyboardDismissBehavior:
+                            ScrollViewKeyboardDismissBehavior.onDrag,
+                        physics: const AlwaysScrollableScrollPhysics(),
+                        padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
+                        children: [
+                          if (_advanced ||
+                              _direction != 0 ||
+                              searchController.text.isNotEmpty ||
+                              (response?.page ?? 1) > 1)
+                            Row(
+                              children: [
+                                Expanded(
+                                  child: Text(
+                                    transactions.length == 1
+                                        ? '1 transaction'
+                                        : '${transactions.length} transactions',
+                                    style: const TextStyle(
+                                      color: AppColors.textSecondary,
+                                    ),
+                                  ),
+                                ),
+                                TextButton(
+                                  onPressed: _clearAllFilters,
+                                  child: const Text('Clear filters'),
+                                ),
+                              ],
+                            ),
+                          if (transactions.isEmpty)
+                            Padding(
+                              padding: const EdgeInsets.symmetric(vertical: 42),
+                              child: Column(
+                                children: [
+                                  const Icon(
+                                    Icons.receipt_long_outlined,
+                                    size: 38,
+                                    color: AppColors.link,
+                                  ),
+                                  const SizedBox(height: 14),
+                                  Text(
+                                    response?.missingArchive == true
+                                        ? 'No archive available for this month.'
+                                        : 'No transactions found',
+                                    textAlign: TextAlign.center,
+                                  ),
+                                  if (response?.hasMore != true)
+                                    TextButton(
+                                      onPressed: _loadTransactions,
+                                      child: const Text('Refresh'),
+                                    ),
+                                ],
+                              ),
+                            ),
+                          for (final group in days.entries) ...[
+                            Padding(
+                              padding: const EdgeInsets.only(
+                                top: 14,
+                                bottom: 10,
+                              ),
+                              child: Row(
+                                children: [
+                                  Expanded(
+                                    child: Text(
+                                      _dayTitle(group.key),
+                                      style: const TextStyle(
+                                        fontSize: 15,
+                                        fontWeight: FontWeight.w700,
+                                        letterSpacing: -0.2,
+                                      ),
+                                    ),
+                                  ),
+                                  Text(
+                                    group.value.length == 1
+                                        ? '1 transaction'
+                                        : '${group.value.length} transactions',
+                                    style: const TextStyle(
+                                      fontSize: 12,
+                                      color: AppColors.textSecondary,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            Card(
+                              margin: EdgeInsets.zero,
+                              clipBehavior: Clip.antiAlias,
+                              child: Column(
+                                children: [
+                                  for (final (index, entry)
+                                      in group.value.indexed) ...[
+                                    if (index > 0)
+                                      const Divider(
+                                        height: 1,
+                                        indent: 62,
+                                        endIndent: 16,
+                                      ),
+                                    WalletEntryTile(entry),
+                                  ],
+                                ],
+                              ),
+                            ),
+                          ],
+                          if (response?.hasMore == true)
+                            TextButton(
+                              onPressed:
+                                  getHistoryState.getHistoryState.isLoadMore
+                                  ? null
+                                  : () => ref
+                                        .read(
+                                          activityHistoryNotifierProvider
+                                              .notifier,
+                                        )
+                                        .getHistory(
+                                          filterData: filterData,
+                                          more: true,
+                                        ),
+                              child: Text(
+                                getHistoryState.getHistoryState.isLoadMore
+                                    ? 'Loading…'
+                                    : 'Load More Transactions',
+                              ),
+                            ),
+                        ],
+                      ),
+                    ),
             ),
           ],
         ),
@@ -489,45 +541,19 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
     );
   }
 
-  Widget _buildEmptyState() {
-    return Center(
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Icon(Icons.receipt_long, size: 64, color: AppColors.textSecondary),
-          SizedBox(height: 16),
-          Text(
-            'No transactions found',
-            style: TextStyle(
-              fontSize: 18,
-              fontWeight: FontWeight.w600,
-              color: AppColors.textPrimary,
-            ),
-          ),
-          SizedBox(height: 8),
-          Text(
-            'Try adjusting your search or filter criteria',
-            style: TextStyle(fontSize: 14, color: AppColors.textSecondary),
-            textAlign: TextAlign.center,
-          ),
-          SizedBox(height: 16),
-          ElevatedButton(
-            onPressed: _loadTransactions,
-            style: ElevatedButton.styleFrom(
-              backgroundColor: AppColors.primary,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(8),
-              ),
-            ),
-            child: Text('Refresh', style: TextStyle(color: Colors.white)),
-          ),
-        ],
-      ),
-    );
+  String _dayTitle(DateTime day) {
+    final now = DateTime.now();
+    if (DateUtils.isSameDay(day, now)) return 'Today';
+    if (DateUtils.isSameDay(day, DateTime(now.year, now.month, now.day - 1))) {
+      return 'Yesterday';
+    }
+    return DateFormat('d MMM y').format(day);
   }
 
   void _clearAllFilters() {
     setState(() {
+      _advanced = false;
+      _direction = 0;
       searchController.clear();
       minAmountController.clear();
       maxAmountController.clear();

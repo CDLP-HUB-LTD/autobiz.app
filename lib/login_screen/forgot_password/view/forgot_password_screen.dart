@@ -4,6 +4,7 @@ import 'dart:async';
 // ignore_for_file: deprecated_member_use
 
 import 'package:autobiz_app/const/app_colors.dart';
+import 'package:autobiz_app/login_screen/view/auth_header_icon.dart';
 import 'package:autobiz_app/login_screen/forgot_password/presentation/model/forgot_password_request.dart';
 import 'package:autobiz_app/login_screen/forgot_password/presentation/notifier/forgot_password_notifier.dart';
 import 'package:autobiz_app/otp_verify_password_screen/otp_verify_password_screen.dart';
@@ -250,8 +251,8 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen>
               return Transform.scale(
                 scale: value,
                 child: Container(
-                  width: 120,
-                  height: 120,
+                  width: 64,
+                  height: 64,
                   decoration: BoxDecoration(
                     color: Colors.green.withOpacity(0.1),
                     shape: BoxShape.circle,
@@ -262,7 +263,7 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen>
                   ),
                   child: const Icon(
                     Icons.mark_email_read_outlined,
-                    size: 60,
+                    size: 32,
                     color: Colors.green,
                   ),
                 ),
@@ -308,7 +309,7 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen>
               ),
             ),
           ),
-          const SizedBox(height: 40),
+          const SizedBox(height: 20),
 
           // Enter OTP Button
           Container(
@@ -466,33 +467,12 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen>
               ),
             ),
 
-            SizedBox(height: size.height * 0.05),
+            const SizedBox(height: 24),
 
             // Illustration
-            Container(
-              width: 120,
-              height: 120,
-              decoration: BoxDecoration(
-                gradient: const LinearGradient(
-                  colors: [AppColors.primary, AppColors.secondary],
-                ),
-                shape: BoxShape.circle,
-                boxShadow: [
-                  BoxShadow(
-                    color: AppColors.primary.withOpacity(0.3),
-                    blurRadius: 20,
-                    offset: const Offset(0, 10),
-                  ),
-                ],
-              ),
-              child: const Icon(
-                Icons.lock_reset,
-                color: Colors.white,
-                size: 60,
-              ),
-            ),
+            const AuthHeaderIcon(Icons.lock_reset),
 
-            const SizedBox(height: 40),
+            const SizedBox(height: 20),
 
             // Title and Description
             Text(
@@ -521,7 +501,7 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen>
               ),
             ),
 
-            const SizedBox(height: 50),
+            const SizedBox(height: 28),
 
             // Form Card
             Container(
@@ -548,7 +528,7 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen>
                           Container(
                             padding: const EdgeInsets.all(8),
                             decoration: BoxDecoration(
-                              color: AppColors.primary.withOpacity(0.1),
+                              color: AppColors.primarySoft,
                               borderRadius: BorderRadius.circular(8),
                             ),
                             child: const Icon(
@@ -607,7 +587,7 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen>
                             focusedBorder: OutlineInputBorder(
                               borderRadius: BorderRadius.circular(12),
                               borderSide: const BorderSide(
-                                color: AppColors.primary,
+                                color: AppColors.violet,
                                 width: 2,
                               ),
                             ),
@@ -645,7 +625,7 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen>
                       borderRadius: BorderRadius.circular(15),
                       boxShadow: [
                         BoxShadow(
-                          color: AppColors.primary.withOpacity(0.4),
+                          color: AppColors.primary.withOpacity(0.12),
                           blurRadius: 15,
                           offset: const Offset(0, 8),
                         ),
@@ -736,7 +716,7 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen>
                         vertical: 6,
                       ),
                       decoration: BoxDecoration(
-                        color: AppColors.primary.withOpacity(0.1),
+                        color: AppColors.primarySoft,
                         borderRadius: BorderRadius.circular(8),
                       ),
                       child: Text(

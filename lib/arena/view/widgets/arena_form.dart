@@ -43,14 +43,13 @@ class _ArenaFormState extends State<_ArenaForm> {
   }
 
   @override
-  Widget build(BuildContext context) => AlertDialog(
-    actionsPadding: const EdgeInsets.fromLTRB(24, 8, 24, 20),
-    buttonPadding: const EdgeInsets.symmetric(horizontal: 4),
-    actionsOverflowButtonSpacing: 8,
-    title: Text(widget.title, style: _headingStyle),
+  Widget build(BuildContext context) => _reviewDialog(
+    context,
+    title: Text(widget.title),
     content: Form(
       key: _key,
-      child: SingleChildScrollView(
+      child: SizedBox(
+        width: 460,
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -66,15 +65,15 @@ class _ArenaFormState extends State<_ArenaForm> {
                       vertical: 14,
                     ),
                     enabledBorder: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(8),
+                      borderRadius: BorderRadius.circular(14),
                       borderSide: const BorderSide(color: AppColors.border),
                     ),
                     focusedBorder: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(8),
+                      borderRadius: BorderRadius.circular(14),
                       borderSide: const BorderSide(color: AppColors.primary),
                     ),
                     border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(8),
+                      borderRadius: BorderRadius.circular(14),
                     ),
                   ),
                   keyboardType: widget.fields[index].numeric

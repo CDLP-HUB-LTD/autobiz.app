@@ -261,12 +261,10 @@ class _ArenaSectionState extends ConsumerState<_ArenaSection> {
     if (!mounted) return false;
     return await showDialog<bool>(
           context: context,
-          builder: (context) => AlertDialog(
-            actionsPadding: const EdgeInsets.fromLTRB(24, 8, 24, 20),
-            buttonPadding: const EdgeInsets.symmetric(horizontal: 4),
-            actionsOverflowButtonSpacing: 8,
-            title: Text(title, style: _headingStyle),
-            content: SingleChildScrollView(child: Text(body)),
+          builder: (context) => _reviewDialog(
+            context,
+            title: Text(title),
+            content: SizedBox(width: 460, child: Text(body)),
             actions: [
               TextButton(
                 style: _arenaTextButtonStyle,
@@ -443,6 +441,8 @@ class _ArenaSectionState extends ConsumerState<_ArenaSection> {
               children: [
                 if (_hasDateFilters)
                   ActionChip(
+                    shape: const StadiumBorder(),
+                    avatar: const Icon(Icons.date_range_outlined, size: 16),
                     label: Text(
                       _dateFrom.isEmpty && _dateTo.isEmpty
                           ? 'Dates'
@@ -469,6 +469,8 @@ class _ArenaSectionState extends ConsumerState<_ArenaSection> {
                         ),
                     ],
                     child: Chip(
+                      shape: const StadiumBorder(),
+                      avatar: const Icon(Icons.expand_more_rounded, size: 16),
                       label: Text(
                         _purchaseSource.isEmpty
                             ? 'All sources'
@@ -494,8 +496,31 @@ class _ArenaSectionState extends ConsumerState<_ArenaSection> {
                         ),
                     ],
                     child: Chip(
+                      shape: const StadiumBorder(),
+                      avatar: const Icon(Icons.expand_more_rounded, size: 16),
                       label: Text(_catalog!.options[_filter] ?? 'Filter'),
                     ),
+                  ),
+                if (_purchaseHistory &&
+                    [
+                      _search,
+                      _filter,
+                      _purchaseSource,
+                      _dateFrom,
+                      _dateTo,
+                    ].any((value) => value.isNotEmpty))
+                  TextButton(
+                    onPressed: _busy
+                        ? null
+                        : () {
+                            _searchController.clear();
+                            setState(() {
+                              _search = _filter = _purchaseSource = _dateFrom =
+                                  _dateTo = '';
+                            });
+                            _load();
+                          },
+                    child: const Text('Clear filters'),
                   ),
               ],
             ),

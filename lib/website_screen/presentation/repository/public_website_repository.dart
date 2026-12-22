@@ -35,11 +35,11 @@ class PublicWebsiteRepository {
       if (responseBody != null) {
         final failure = decodePublicWebsiteResponse(responseBody);
         throw PublicWebsiteApiException(
-          failure.serverMessage ?? 'Autobiz could not complete the request.',
+          failure.serverMessage ?? 'AutoBiz could not complete the request.',
         );
       }
       throw const PublicWebsiteApiException(
-        'Could not reach Autobiz. Check your connection and try again.',
+        'Could not reach AutoBiz. Check your connection and try again.',
       );
     }
 
@@ -49,7 +49,7 @@ class PublicWebsiteRepository {
       return result.data;
     }
     throw PublicWebsiteApiException(
-      result.serverMessage ?? 'Autobiz could not complete the request.',
+      result.serverMessage ?? 'AutoBiz could not complete the request.',
     );
   }
 

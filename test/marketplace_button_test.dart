@@ -7,22 +7,22 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
-  testWidgets('Market place opens Arena directly for one website', (
+  testWidgets('Marketplace opens Arena directly for one website', (
     tester,
   ) async {
     final requested = <String>[];
     await _start(tester, ['example.com'], requested);
 
     expect(find.text('Choose a website'), findsNothing);
-    expect(find.text('Autobiz Arena'), findsOneWidget);
+    expect(find.text('AutoBiz Arena'), findsOneWidget);
     expect(requested, ['example.com']);
 
     await tester.pageBack();
     await tester.pumpAndSettle();
-    expect(find.text('Market place'), findsOneWidget);
+    expect(find.text('Marketplace'), findsOneWidget);
   });
 
-  testWidgets('Market place opens Arena for the website selected', (
+  testWidgets('Marketplace opens Arena for the website selected', (
     tester,
   ) async {
     final requested = <String>[];
@@ -30,9 +30,14 @@ void main() {
 
     expect(find.text('Choose a website'), findsOneWidget);
     expect(requested, isEmpty);
+    await tester.enterText(find.byType(TextField), 'missing');
+    await tester.pumpAndSettle();
+    expect(find.text('No matching websites.'), findsOneWidget);
+    await tester.tap(find.byTooltip('Clear search'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('second.example'));
     await tester.pumpAndSettle();
-    expect(find.text('Autobiz Arena'), findsOneWidget);
+    expect(find.text('AutoBiz Arena'), findsOneWidget);
     expect(requested, ['second.example']);
   });
 }
@@ -54,6 +59,6 @@ Future<void> _start(
       child: const MaterialApp(home: Scaffold(body: MarketplaceButton())),
     ),
   );
-  await tester.tap(find.text('Market place'));
+  await tester.tap(find.text('Marketplace'));
   await tester.pumpAndSettle();
 }

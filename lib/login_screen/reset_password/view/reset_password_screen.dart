@@ -4,6 +4,7 @@ import 'package:autobiz_app/data/local_data_storage.dart';
 // ignore_for_file: deprecated_member_use, avoid_print
 
 import 'package:autobiz_app/const/app_colors.dart';
+import 'package:autobiz_app/login_screen/view/auth_header_icon.dart';
 import 'package:autobiz_app/login_screen/reset_password/presentation/model/reset_password_request.dart';
 import 'package:autobiz_app/login_screen/reset_password/presentation/notifier/reset_password_notifier.dart';
 import 'package:autobiz_app/login_screen/view/login_screen.dart';
@@ -217,10 +218,10 @@ class _ResetPasswordScreenState extends ConsumerState<ResetPasswordScreen>
       strengthColor = Colors.orange;
       strengthText = 'Weak';
     } else if (strength == 2) {
-      strengthColor = Colors.blue;
+      strengthColor = AppColors.link;
       strengthText = 'Good';
     } else {
-      strengthColor = Colors.green;
+      strengthColor = AppColors.success;
       strengthText = 'Strong';
     }
 
@@ -289,38 +290,14 @@ class _ResetPasswordScreenState extends ConsumerState<ResetPasswordScreen>
                       padding: const EdgeInsets.symmetric(vertical: 40),
                       child: Column(
                         children: [
-                          Container(
-                            width: 80,
-                            height: 80,
-                            decoration: BoxDecoration(
-                              gradient: const LinearGradient(
-                                colors: [
-                                  AppColors.primary,
-                                  AppColors.secondary,
-                                ],
-                                begin: Alignment.topLeft,
-                                end: Alignment.bottomRight,
-                              ),
-                              shape: BoxShape.circle,
-                              boxShadow: [
-                                BoxShadow(
-                                  color: AppColors.primary.withOpacity(0.3),
-                                  blurRadius: 20,
-                                  offset: const Offset(0, 8),
-                                ),
-                              ],
-                            ),
-                            child: const Icon(
-                              Icons.lock_open,
-                              color: Colors.white,
-                              size: 40,
-                            ),
-                          ),
+                          const AuthHeaderIcon(Icons.lock_open),
                           const SizedBox(height: 20),
                           Text(
                             'Create New Password',
                             style: TextStyle(
-                              fontSize: size.width * 0.065,
+                              fontSize: (size.width * 0.065)
+                                  .clamp(20.0, 26.0)
+                                  .toDouble(),
                               fontWeight: FontWeight.bold,
                               color: AppColors.textPrimary,
                             ),
@@ -363,7 +340,7 @@ class _ResetPasswordScreenState extends ConsumerState<ResetPasswordScreen>
                         borderRadius: BorderRadius.circular(20),
                         boxShadow: [
                           BoxShadow(
-                            color: Colors.black.withOpacity(0.1),
+                            color: Colors.black.withOpacity(0.04),
                             blurRadius: 20,
                             offset: const Offset(0, 10),
                           ),
@@ -433,7 +410,7 @@ class _ResetPasswordScreenState extends ConsumerState<ResetPasswordScreen>
                                     focusedBorder: OutlineInputBorder(
                                       borderRadius: BorderRadius.circular(12),
                                       borderSide: const BorderSide(
-                                        color: AppColors.primary,
+                                        color: AppColors.violet,
                                         width: 2,
                                       ),
                                     ),
@@ -523,7 +500,7 @@ class _ResetPasswordScreenState extends ConsumerState<ResetPasswordScreen>
                                     focusedBorder: OutlineInputBorder(
                                       borderRadius: BorderRadius.circular(12),
                                       borderSide: const BorderSide(
-                                        color: AppColors.primary,
+                                        color: AppColors.violet,
                                         width: 2,
                                       ),
                                     ),
@@ -566,7 +543,7 @@ class _ResetPasswordScreenState extends ConsumerState<ResetPasswordScreen>
                               borderRadius: BorderRadius.circular(15),
                               boxShadow: [
                                 BoxShadow(
-                                  color: AppColors.primary.withOpacity(0.4),
+                                  color: AppColors.primary.withOpacity(0.12),
                                   blurRadius: 15,
                                   offset: const Offset(0, 8),
                                 ),

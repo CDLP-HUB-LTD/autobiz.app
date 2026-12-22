@@ -17,13 +17,18 @@ const autobizCompactActionStyle = ButtonStyle(
   visualDensity: VisualDensity.standard,
 );
 
-ThemeData buildAutobizTheme() {
+ThemeData buildAutoBizTheme() {
   final colors = ColorScheme.fromSeed(
-    seedColor: AppColors.primary,
+    seedColor: AppColors.violet,
+    onPrimary: Colors.white,
+    primaryContainer: AppColors.primarySoft,
+    onPrimaryContainer: AppColors.ink,
+    tertiary: AppColors.link,
+    surfaceTint: Colors.transparent,
     primary: AppColors.primary,
     secondary: AppColors.secondary,
     secondaryContainer: AppColors.primarySoft,
-    onSecondaryContainer: AppColors.indigoInk,
+    onSecondaryContainer: AppColors.ink,
     surface: Colors.white,
     onSurface: AppColors.textPrimary,
     onSurfaceVariant: AppColors.textSecondary,
@@ -91,9 +96,15 @@ ThemeData buildAutobizTheme() {
       contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 15),
       border: fieldBorder(AppColors.border),
       enabledBorder: fieldBorder(AppColors.border),
-      focusedBorder: fieldBorder(AppColors.primary, 2),
+      focusedBorder: fieldBorder(AppColors.violet, 2),
       errorBorder: fieldBorder(AppColors.error),
       focusedErrorBorder: fieldBorder(AppColors.error, 2),
+    ),
+    textButtonTheme: TextButtonThemeData(
+      style: TextButton.styleFrom(foregroundColor: AppColors.link),
+    ),
+    progressIndicatorTheme: const ProgressIndicatorThemeData(
+      color: AppColors.violet,
     ),
     filledButtonTheme: FilledButtonThemeData(
       style: FilledButton.styleFrom(
@@ -115,13 +126,13 @@ ThemeData buildAutobizTheme() {
     navigationBarTheme: NavigationBarThemeData(
       backgroundColor: Colors.white,
       surfaceTintColor: Colors.transparent,
-      indicatorColor: AppColors.primary,
+      indicatorColor: AppColors.primarySoft,
       indicatorShape: const StadiumBorder(),
       height: 62,
       iconTheme: WidgetStateProperty.resolveWith(
         (states) => IconThemeData(
           color: states.contains(WidgetState.selected)
-              ? Colors.white
+              ? AppColors.link
               : AppColors.textSecondary,
           size: 22,
         ),
@@ -129,7 +140,7 @@ ThemeData buildAutobizTheme() {
       labelTextStyle: WidgetStateProperty.resolveWith((states) {
         final selected = states.contains(WidgetState.selected);
         return TextStyle(
-          color: selected ? AppColors.indigoInk : AppColors.textSecondary,
+          color: selected ? AppColors.ink : AppColors.textSecondary,
           fontSize: 11,
           fontWeight: selected ? FontWeight.w700 : FontWeight.w600,
         );

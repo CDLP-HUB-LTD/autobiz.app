@@ -30,6 +30,7 @@ import '../presentation/repository/arena_repository.dart';
 
 part 'arena_section_screen.dart';
 part 'widgets/arena_catalog.dart';
+part 'widgets/arena_history.dart';
 part 'widgets/arena_purchase_review.dart';
 part 'widgets/arena_installment_review.dart';
 part 'widgets/arena_installment_plans.dart';
@@ -65,7 +66,7 @@ class _ArenaScreenState extends ConsumerState<ArenaScreen> {
     final result = ref.watch(arenaSummaryProvider(widget.domain));
     return _scaffold(
       context,
-      title: 'Autobiz Arena',
+      title: 'AutoBiz Arena',
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -91,9 +92,7 @@ class _ArenaScreenState extends ConsumerState<ArenaScreen> {
       child: DecoratedBox(
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(16),
-          gradient: const LinearGradient(
-            colors: [AppColors.indigoInk, AppColors.secondary],
-          ),
+          gradient: AppColors.walletGradient,
         ),
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),

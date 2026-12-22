@@ -12,7 +12,7 @@ cat > "$smoke_dir/index.html" <<'HTML'
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=320, height=180">
-  <title>Autobiz video render check</title>
+  <title>AutoBiz video render check</title>
   <script src="./gsap.min.js"></script>
   <style>
     body { margin: 0; }
@@ -25,7 +25,7 @@ cat > "$smoke_dir/index.html" <<'HTML'
 <body>
   <div id="root" data-composition-id="smoke" data-start="0"
        data-duration="1" data-width="320" data-height="180">
-    <span id="title" class="clip" data-start="0" data-duration="1" data-track-index="0">Autobiz</span>
+    <span id="title" class="clip" data-start="0" data-duration="1" data-track-index="0">AutoBiz</span>
   </div>
   <script>
     const timeline = gsap.timeline({ paused: true });

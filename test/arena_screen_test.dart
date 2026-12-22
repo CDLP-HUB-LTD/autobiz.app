@@ -155,7 +155,7 @@ void main() {
     expect(notice, findsNothing);
   });
 
-  testWidgets('Arena purchase actions stay together on the right', (
+  testWidgets('Arena actions remain reachable without horizontal scrolling', (
     tester,
   ) async {
     tester.view.devicePixelRatio = 1;
@@ -237,32 +237,40 @@ void main() {
     final details = find.text('View details');
     final buy = find.text('Buy now');
     final installment = find.widgetWithText(OutlinedButton, 'Pay Small-Small');
-    final actionRow = find.ancestor(
-      of: details,
-      matching: find.byType(SingleChildScrollView),
-    );
-    final detailsPosition = tester.getCenter(details);
-    final buyPosition = tester.getCenter(buy);
-    expect(detailsPosition.dx, lessThan(buyPosition.dx));
-    expect(buyPosition.dx, lessThan(tester.getCenter(installment).dx));
-    expect(detailsPosition.dy, closeTo(buyPosition.dy, 1));
-    expect(buyPosition.dy, closeTo(tester.getCenter(installment).dy, 1));
-    expect(
-      tester.getTopRight(installment).dx,
-      closeTo(tester.getTopRight(actionRow).dx, 1),
-    );
-    await tester.pump(const Duration(seconds: 4));
-    expect(tester.getCenter(details), detailsPosition);
-    tester.view.physicalSize = const Size(350, 800);
-    await tester.pumpAndSettle();
-    expect(
-      tester.getCenter(details).dy,
-      closeTo(tester.getCenter(installment).dy, 1),
-    );
-    expect(
-      tester.getTopRight(installment).dx,
-      closeTo(tester.getTopRight(actionRow).dx, 1),
-    );
+    for (final width in [600.0, 390.0, 350.0, 320.0]) {
+      tester.view.physicalSize = Size(width, 800);
+      await tester.pumpAndSettle();
+      final buyButton = find.widgetWithText(FilledButton, 'Buy now');
+      final row = find
+          .ancestor(of: buyButton, matching: find.byType(Row))
+          .first;
+      expect(
+        tester.getTopRight(buyButton).dx,
+        closeTo(tester.getTopRight(row).dx, 1),
+      );
+      expect(
+        tester.getCenter(details).dy,
+        closeTo(tester.getCenter(buyButton).dy, 1),
+      );
+      expect(
+        tester.getCenter(installment).dy,
+        closeTo(tester.getCenter(buyButton).dy, 1),
+      );
+      expect(
+        tester.getTopRight(details).dx,
+        lessThan(tester.getTopLeft(installment).dx),
+      );
+      expect(
+        tester.getTopRight(installment).dx,
+        lessThan(tester.getTopLeft(buyButton).dx),
+      );
+      for (final action in [details, buy, installment]) {
+        expect(action.hitTestable(), findsOneWidget);
+        expect(tester.getTopLeft(action).dx, greaterThanOrEqualTo(16));
+        expect(tester.getTopRight(action).dx, lessThanOrEqualTo(width - 16));
+      }
+      expect(tester.takeException(), isNull);
+    }
     await tester.ensureVisible(details);
     await tester.pumpAndSettle();
     expect(find.text('Watch video'), findsNothing);
@@ -405,7 +413,7 @@ void main() {
     await tester.tap(find.text('Vendors'));
     await tester.pumpAndSettle();
     expect(find.text('Test Vendor'), findsOneWidget);
-    expect(find.text('Autobiz Arena'), findsOneWidget);
+    expect(find.text('AutoBiz Arena'), findsOneWidget);
     await tester.tap(find.text('Features'));
     await tester.pumpAndSettle();
 
@@ -931,7 +939,7 @@ void main() {
         isA<ArenaException>().having(
           (error) => error.message,
           'message',
-          'Autobiz Arena is currently unavailable on the mobile server.',
+          'AutoBiz Arena is currently unavailable on the mobile server.',
         ),
       ),
     );

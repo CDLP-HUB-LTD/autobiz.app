@@ -294,11 +294,8 @@ class _InstallmentPaymentReviewState extends State<_InstallmentPaymentReview> {
     final wallet = widget.wallet;
     final insufficient = valid && wallet != null && (charge ?? amount) > wallet;
 
-    return AlertDialog(
-      actionsPadding: const EdgeInsets.fromLTRB(24, 8, 24, 20),
-      buttonPadding: const EdgeInsets.symmetric(horizontal: 4),
-      actionsOverflowButtonSpacing: 8,
-      scrollable: true,
+    return _reviewDialog(
+      context,
       title: Text(widget.plan.paymentLabel),
       content: SizedBox(
         width: 440,

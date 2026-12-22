@@ -26,18 +26,18 @@ BaseResponse<Object> decodePublicWebsiteResponse(Object? body) {
       );
     }
     throw const PublicWebsiteApiException(
-      'Autobiz returned an unexpected response.',
+      'AutoBiz returned an unexpected response.',
     );
   }
   if (decoded is! Map<String, dynamic>) {
     throw const PublicWebsiteApiException(
-      'Autobiz returned an unexpected response.',
+      'AutoBiz returned an unexpected response.',
     );
   }
   final status = decoded['status'] ?? decoded['server_status'];
   if (status is! bool) {
     throw const PublicWebsiteApiException(
-      'Autobiz returned an incomplete response.',
+      'AutoBiz returned an incomplete response.',
     );
   }
   final message = decoded['server_message'];

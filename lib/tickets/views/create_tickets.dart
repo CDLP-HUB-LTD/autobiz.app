@@ -1,7 +1,6 @@
 import 'package:autobiz_app/core/widgets/top_snack_bar.dart';
 import 'dart:io';
 import 'package:autobiz_app/const/app_colors.dart';
-import 'package:autobiz_app/const/app_theme.dart';
 import 'package:autobiz_app/tickets/presentation/create_ticket/create_ticket_notifier.dart';
 import 'package:autobiz_app/tickets/presentation/create_ticket/create_ticket_request.dart';
 import 'package:autobiz_app/tickets/presentation/list_ticket/list_ticket_notifier.dart';
@@ -19,7 +18,8 @@ class CreateTicketTab extends ConsumerStatefulWidget {
   ConsumerState<CreateTicketTab> createState() => _CreateTicketTabState();
 }
 
-class _CreateTicketTabState extends ConsumerState<CreateTicketTab> {
+class _CreateTicketTabState extends ConsumerState<CreateTicketTab>
+    with AutomaticKeepAliveClientMixin {
   final _formKey = GlobalKey<FormState>();
   String _category = 'general';
   final _titleController = TextEditingController();
@@ -144,15 +144,6 @@ class _CreateTicketTabState extends ConsumerState<CreateTicketTab> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Container(
-                width: 40,
-                height: 4,
-                decoration: BoxDecoration(
-                  color: Colors.grey[300],
-                  borderRadius: BorderRadius.circular(2),
-                ),
-              ),
-              const SizedBox(height: 20),
               const Text(
                 'Add Images',
                 style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
@@ -212,6 +203,7 @@ class _CreateTicketTabState extends ConsumerState<CreateTicketTab> {
       return;
     }
 
+    FocusScope.of(context).unfocus();
     setState(() {
       _isSubmitting = true;
     });
@@ -257,7 +249,7 @@ class _CreateTicketTabState extends ConsumerState<CreateTicketTab> {
                     .listTickets();
 
                 // Call the callback to switch tabs
-                widget.onTicketCreated?.call();
+                if (mounted) widget.onTicketCreated?.call();
               }
             },
             onError: (error) {
@@ -282,26 +274,43 @@ class _CreateTicketTabState extends ConsumerState<CreateTicketTab> {
   }
 
   @override
+  bool get wantKeepAlive => true;
+
+  Widget _label(String text) => Padding(
+    padding: const EdgeInsets.only(bottom: 7),
+    child: Text(
+      text,
+      style: const TextStyle(
+        fontSize: 14,
+        fontWeight: FontWeight.w600,
+        letterSpacing: 0,
+      ),
+    ),
+  );
+
+  @override
   Widget build(BuildContext context) {
+    super.build(context);
     ref.watch(createTicketNotifierProvider);
     return SingleChildScrollView(
-      padding: const EdgeInsets.all(16),
+      keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+      padding: const EdgeInsets.fromLTRB(20, 20, 20, 24),
       child: Form(
         key: _formKey,
         child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text(
-              'Create a support ticket',
-              style: Theme.of(context).textTheme.titleLarge,
-            ),
-            const SizedBox(height: 12),
-
+            _label('Category'),
             DropdownButtonFormField<String>(
               initialValue: _category,
+              isExpanded: true,
+              icon: const Icon(Icons.keyboard_arrow_down_rounded),
               decoration: const InputDecoration(
-                labelText: 'Ticket Category',
-                border: OutlineInputBorder(),
+                prefixIcon: Icon(
+                  Icons.grid_view_rounded,
+                  color: AppColors.link,
+                  size: 19,
+                ),
               ),
               items: [
                 for (final category in CreateTicketRequest.categories.entries)
@@ -315,110 +324,107 @@ class _CreateTicketTabState extends ConsumerState<CreateTicketTab> {
                   : (value) => setState(() => _category = value ?? 'general'),
             ),
             const SizedBox(height: 16),
-            // Title Field
-            const Text(
-              'Title *',
-              style: TextStyle(
-                fontSize: 14,
-                fontWeight: FontWeight.w600,
-                color: AppColors.textPrimary,
-              ),
-            ),
-            const SizedBox(height: 8),
+            _label('Subject'),
             TextFormField(
               controller: _titleController,
               enabled: !_isSubmitting,
-              decoration: InputDecoration(
-                hintText: 'Brief description of the issue',
-                prefixIcon: const Icon(Icons.title, size: 20),
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(8),
+              textCapitalization: TextCapitalization.sentences,
+              textInputAction: TextInputAction.next,
+              decoration: const InputDecoration(
+                hintText: 'What do you need help with?',
+                hintStyle: TextStyle(
+                  fontSize: 14,
+                  color: AppColors.textSecondary,
                 ),
-                focusedBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(8),
-                  borderSide: const BorderSide(
-                    color: AppColors.primary,
-                    width: 2,
-                  ),
-                ),
-                filled: true,
-                fillColor: Colors.white,
               ),
               validator: (value) {
                 if (value == null || value.trim().isEmpty) {
-                  return 'Please enter a title';
+                  return 'Enter a subject';
                 }
-                if (value.trim().length < 5) {
-                  return 'Title must be at least 5 characters';
-                }
+                if (value.trim().length < 5) return 'Use at least 5 characters';
                 return null;
               },
             ),
             const SizedBox(height: 16),
-
-            // Description Field
-            const Text(
-              'Description *',
-              style: TextStyle(
-                fontSize: 14,
-                fontWeight: FontWeight.w600,
-                color: AppColors.textPrimary,
-              ),
-            ),
-            const SizedBox(height: 8),
+            _label('Description'),
             TextFormField(
               controller: _descriptionController,
               enabled: !_isSubmitting,
+              minLines: 4,
               maxLines: 8,
-              decoration: InputDecoration(
-                hintText: 'Provide detailed information about your issue...',
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(8),
+              textCapitalization: TextCapitalization.sentences,
+              decoration: const InputDecoration(
+                hintText:
+                    'Tell us what happened and include the website or transaction ID if relevant.',
+                hintMaxLines: 5,
+                hintStyle: TextStyle(
+                  fontSize: 14,
+                  color: AppColors.textSecondary,
                 ),
-                focusedBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(8),
-                  borderSide: const BorderSide(
-                    color: AppColors.primary,
-                    width: 2,
-                  ),
-                ),
-                filled: true,
-                fillColor: Colors.white,
-                alignLabelWithHint: true,
               ),
               validator: (value) {
                 if (value == null || value.trim().isEmpty) {
-                  return 'Please enter a description';
+                  return 'Enter a description';
                 }
                 if (value.trim().length < 10) {
-                  return 'Description must be at least 10 characters';
+                  return 'Use at least 10 characters';
                 }
                 return null;
               },
             ),
             const SizedBox(height: 16),
-
-            // Images Section
-            const Text(
-              'Attachments (Optional)',
-              style: TextStyle(
-                fontSize: 14,
-                fontWeight: FontWeight.w600,
-                color: AppColors.textPrimary,
+            Material(
+              color: AppColors.primarySoft,
+              borderRadius: BorderRadius.circular(15),
+              clipBehavior: Clip.antiAlias,
+              child: InkWell(
+                onTap: _isSubmitting || _selectedImages.length >= _maxImages
+                    ? null
+                    : _showImageSourceDialog,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 14,
+                    vertical: 12,
+                  ),
+                  child: Row(
+                    children: [
+                      const Icon(
+                        Icons.add_photo_alternate_outlined,
+                        color: AppColors.link,
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              _selectedImages.isEmpty
+                                  ? 'Add screenshots'
+                                  : '${_selectedImages.length} of $_maxImages images added',
+                              style: const TextStyle(
+                                color: AppColors.link,
+                                fontWeight: FontWeight.w700,
+                                letterSpacing: 0,
+                              ),
+                            ),
+                            Text(
+                              'Optional · Up to $_maxImages images, 5 MB each',
+                              style: const TextStyle(
+                                fontSize: 12,
+                                color: AppColors.textSecondary,
+                                letterSpacing: 0,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      if (_selectedImages.length < _maxImages)
+                        const Icon(Icons.add_rounded, color: AppColors.link),
+                    ],
+                  ),
+                ),
               ),
             ),
-            const SizedBox(height: 8),
-
-            // Add Images Button
-            OutlinedButton.icon(
-              onPressed: _isSubmitting ? null : _showImageSourceDialog,
-              icon: const Icon(Icons.add_photo_alternate),
-              label: Text(
-                'Add Images (${_selectedImages.length}/$_maxImages, 5MB each)',
-              ),
-              style: autobizCompactActionStyle,
-            ),
-
             // Display Selected Images
             if (_selectedImages.isNotEmpty) ...[
               const SizedBox(height: 12),
@@ -479,39 +485,22 @@ class _CreateTicketTabState extends ConsumerState<CreateTicketTab> {
             ],
             const SizedBox(height: 12),
 
-            // Helper Text
-            Container(
-              padding: const EdgeInsets.all(12),
-              decoration: BoxDecoration(
-                color: Colors.blue.withValues(alpha: 0.1),
-                borderRadius: BorderRadius.circular(8),
-                border: Border.all(color: Colors.blue.withValues(alpha: 0.3)),
-              ),
-              child: Row(
-                children: [
-                  const Icon(Icons.info_outline, color: Colors.blue, size: 20),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Text(
-                      'Our support team will respond within 24 hours',
-                      style: TextStyle(fontSize: 12, color: Colors.blue[800]),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 12),
-
+            const SizedBox(height: 8),
             FilledButton.icon(
               onPressed: _isSubmitting ? null : _submitTicket,
-              style: autobizCompactActionStyle,
               icon: _isSubmitting
                   ? const SizedBox.square(
-                      dimension: 16,
+                      dimension: 18,
                       child: CircularProgressIndicator(strokeWidth: 2),
                     )
-                  : const Icon(Icons.send_outlined, size: 16),
-              label: Text(_isSubmitting ? 'Submitting…' : 'Submit Ticket'),
+                  : const Icon(Icons.send_rounded, size: 18),
+              label: Text(_isSubmitting ? 'Submitting…' : 'Submit ticket'),
+            ),
+            const SizedBox(height: 12),
+            const Text(
+              'Our support team will respond within 24 hours',
+              textAlign: TextAlign.center,
+              style: TextStyle(fontSize: 12, color: AppColors.textSecondary),
             ),
           ],
         ),
