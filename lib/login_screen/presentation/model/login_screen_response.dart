@@ -41,7 +41,9 @@ class LoginScreenResponse {
       LoginScreenResponse(
         serverMessage: json["server_message"]?.toString(),
         status: _parseBool(json["status"]), // Fixed: safe boolean parsing
-        data: json["data"] == null ? null : Data.fromJson(json["data"]),
+        data: json["data"] is Map<String, dynamic>
+            ? Data.fromJson(json["data"])
+            : null,
         dataResult: json["data_result"] == null
             ? []
             : List<dynamic>.from(json["data_result"]!.map((x) => x)),
@@ -82,6 +84,7 @@ class Data {
   final int? status;
   final DateTime? timeTag;
   final String? userType;
+  final bool restrictedPushOnly;
   final String? apiKey;
   final String? displayManualBank;
   final String? checkPhoneActivation;
@@ -112,6 +115,7 @@ class Data {
     this.status,
     this.timeTag,
     this.userType,
+    this.restrictedPushOnly = false,
     this.apiKey,
     this.displayManualBank,
     this.checkPhoneActivation,
@@ -172,6 +176,7 @@ class Data {
     status: status ?? this.status,
     timeTag: timeTag ?? this.timeTag,
     userType: userType ?? this.userType,
+    restrictedPushOnly: restrictedPushOnly,
     apiKey: apiKey ?? this.apiKey,
     displayManualBank: displayManualBank ?? this.displayManualBank,
     checkPhoneActivation: checkPhoneActivation ?? this.checkPhoneActivation,
@@ -205,6 +210,9 @@ class Data {
     timeTag: json["time_tag"] == null
         ? null
         : _parseDateTime(json["time_tag"]), // Fixed: safe DateTime parsing
+    restrictedPushOnly:
+        _parseBool(json['is_restricted_push_only']) == true ||
+        json['user_type'] == 'team_member',
     userType: _parseToString(json["user_type"]), // Fixed: safe string parsing
     apiKey: _parseToString(json["api_key"]), // Fixed: safe string parsing
     displayManualBank: json["display_manual_bank"]?.toString(),
@@ -282,6 +290,7 @@ class Data {
     "status": status,
     "time_tag": timeTag?.toIso8601String(),
     "user_type": userType,
+    "is_restricted_push_only": restrictedPushOnly,
     "api_key": apiKey,
     "display_manual_bank": displayManualBank,
     "check_phone_activation": checkPhoneActivation,

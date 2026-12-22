@@ -139,38 +139,12 @@ class NotificationService {
   Future<String?> _getFCMToken() async {
     try {
       _fcmToken = await _firebaseMessaging.getToken();
-      if (kDebugMode) {
-        print('🔑 FCM Token: $_fcmToken');
-      }
-
-      // Send token to your server for push notifications
-      await _sendTokenToServer(_fcmToken);
-
       return _fcmToken;
     } catch (e) {
       if (kDebugMode) {
         print(' Error getting FCM token: $e');
       }
       return null;
-    }
-  }
-
-  // Send token to your server
-  Future<void> _sendTokenToServer(String? token) async {
-    if (token != null) {
-      try {
-        // Example: await ApiService.sendFCMToken(token);
-
-        if (kDebugMode) {
-          print('📤 Sending FCM token to server: ${token.substring(0, 20)}...');
-          // In production, send this to your AutoBiz server
-          // so it can send push notifications to this device
-        }
-      } catch (e) {
-        if (kDebugMode) {
-          print(' Error sending token to server: $e');
-        }
-      }
     }
   }
 
@@ -182,9 +156,6 @@ class NotificationService {
 
       // Handle notification opened from background/terminated state
       FirebaseMessaging.onMessageOpenedApp.listen(_handleMessageOpenedApp);
-
-      // Handle initial message if app was opened from notification
-      _handleInitialMessage();
 
       // Listen for token refresh
       _firebaseMessaging.onTokenRefresh.listen(_onTokenRefresh);
@@ -215,35 +186,9 @@ class NotificationService {
     _handleNotificationNavigation(message.data.toString());
   }
 
-  // Handle initial message (app opened from terminated state)
-  Future<void> _handleInitialMessage() async {
-    try {
-      RemoteMessage? initialMessage = await _firebaseMessaging
-          .getInitialMessage();
-
-      if (initialMessage != null) {
-        if (kDebugMode) {
-          print('🚀 Initial message: ${initialMessage.notification?.title}');
-        }
-        // Delay navigation to ensure app is fully loaded
-        Future.delayed(const Duration(seconds: 2), () {
-          _handleNotificationNavigation(initialMessage.data.toString());
-        });
-      }
-    } catch (e) {
-      if (kDebugMode) {
-        print(' Error handling initial message: $e');
-      }
-    }
-  }
-
   // Handle token refresh
   void _onTokenRefresh(String token) {
     _fcmToken = token;
-    if (kDebugMode) {
-      print('🔄 FCM Token refreshed: ${token.substring(0, 20)}...');
-    }
-    _sendTokenToServer(token);
   }
 
   // Show local notification
@@ -388,17 +333,4 @@ class NotificationService {
       }
     }
   }
-}
-
-// Background message handler (must be top-level function)
-@pragma('vm:entry-point')
-Future<void> _firebaseMessagingBackgroundHandler(RemoteMessage message) async {
-  // Initialize Firebase if not already done
-  await Firebase.initializeApp();
-
-  if (kDebugMode) {
-    print(' Background message: ${message.notification?.title}');
-  }
-
-  // Handle background message logic here if needed
 }

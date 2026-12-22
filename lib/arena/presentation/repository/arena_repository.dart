@@ -26,6 +26,19 @@ class ArenaRepository {
         ),
       );
       final result = arenaMap(response.data);
+      final data = arenaMap(result['data']);
+      if (data['pending'] == true ||
+          data['resolved'] == false ||
+          (data['charged'] == true &&
+              data['resolved'] != true &&
+              result['status'] != true) ||
+          arenaText(result['text_status']).toLowerCase() == 'pending') {
+        throw ArenaException(
+          _message(result),
+          uncertain: true,
+          reference: data['request_id']?.toString(),
+        );
+      }
       if ((result['status'] ?? result['server_status']) != true) {
         throw _failure(result);
       }
@@ -54,7 +67,12 @@ class ArenaRepository {
     }
     return ArenaException(
       message,
-      uncertain: result['error_code']?.toString() == '1951',
+      uncertain:
+          result['error_code']?.toString() == '1951' ||
+          (result['status'] ?? result['server_status']) != false,
+      terminal:
+          arenaMap(result['data'])['resolved'] == true ||
+          message == 'No payment with that reference.',
     );
   }
 

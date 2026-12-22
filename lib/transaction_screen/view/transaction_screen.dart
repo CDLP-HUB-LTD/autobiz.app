@@ -28,6 +28,65 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
   TextEditingController endDateController = TextEditingController();
 
   late FilterData filterData;
+  DateTime? archive;
+  String? get monthKey => archive?.toIso8601String().substring(0, 7);
+
+  Future<void> _pickArchive() async {
+    final now = DateTime.now();
+    var year = archive?.year ?? now.year;
+    var month = archive?.month ?? now.month;
+    final selected = await showDialog<DateTime>(
+      context: context,
+      builder: (context) => StatefulBuilder(
+        builder: (context, update) => AlertDialog(
+          title: const Text('Archived wallet'),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              DropdownButtonFormField<int>(
+                decoration: const InputDecoration(labelText: 'Year'),
+                initialValue: year,
+                items: [
+                  for (var y = now.year; y >= 2020; y--)
+                    DropdownMenuItem(value: y, child: Text('$y')),
+                ],
+                onChanged: (value) => update(() {
+                  year = value!;
+                  if (year == now.year && month > now.month) month = now.month;
+                }),
+              ),
+              DropdownButtonFormField<int>(
+                key: ValueKey(year),
+                decoration: const InputDecoration(labelText: 'Month'),
+                initialValue: month,
+                items: [
+                  for (var m = 1; m <= (year == now.year ? now.month : 12); m++)
+                    DropdownMenuItem(
+                      value: m,
+                      child: Text(DateFormat.MMMM().format(DateTime(year, m))),
+                    ),
+                ],
+                onChanged: (value) => update(() => month = value!),
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context),
+              child: const Text('Cancel'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(context, DateTime(year, month)),
+              child: const Text('Load archive'),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (selected == null || !mounted) return;
+    archive = selected;
+    _clearAllFilters();
+  }
 
   @override
   void initState() {
@@ -38,11 +97,14 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
   }
 
   void _initializeFilterData() {
-    final now = DateTime.now();
+    final now = archive ?? DateTime.now();
     filterData = FilterData(
       process: 'all',
       startDate: DateFormat('yyyy-MM-dd').format(DateTime(now.year, now.month)),
-      endDate: DateFormat('yyyy-MM-dd').format(now),
+      archiveMonth: monthKey,
+      endDate: DateFormat(
+        'yyyy-MM-dd',
+      ).format(archive == null ? now : DateTime(now.year, now.month + 1, 0)),
       amountMin: null,
       amountMax: null,
     );
@@ -51,7 +113,8 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
   Future<void> _loadTransactions() async {
     if (!mounted) return;
     await Future.wait([
-      ref.read(recentHistoryNotifierProvider.notifier).recentHistory(),
+      if (archive == null)
+        ref.read(recentHistoryNotifierProvider.notifier).recentHistory(),
       ref
           .read(activityHistoryNotifierProvider.notifier)
           .getHistory(filterData: filterData),
@@ -109,16 +172,18 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
     final rows = <Map<String, dynamic>>[
       ...?getHistoryState.getHistoryResponse?.data
           ?.whereType<Map<String, dynamic>>(),
-      ...?recentHistoryState.recentHistoryResponse?.data
-          ?.whereType<Map<String, dynamic>>(),
+      if (archive == null)
+        for (final row
+            in (recentHistoryState.recentHistoryResponse?.data ?? const [])
+                .whereType<Map<String, dynamic>>())
+          {...row, 'purpose': row['purpose'] ?? row['beneficiary']},
     ];
     final seen = <Object>{};
     return [
       for (final row in rows)
         if (_matchesFilter(row, start, end, minimum, maximum, query) &&
             seen.add(
-              row['wt_id'] ??
-                  row['wallet_id'] ??
+              (row['wt_id'] ?? row['wallet_id'])?.toString() ??
                   (row['purpose'], row['date'], row['amount']),
             ))
           row,
@@ -174,8 +239,9 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
     setState(() {
       filterData = FilterData(
         process: 'all',
-        startDate: start,
-        endDate: end,
+        archiveMonth: monthKey,
+        startDate: archive == null ? start : filterData.startDate,
+        endDate: archive == null ? end : filterData.endDate,
         amountMin: minimum,
         amountMax: maximum,
       );
@@ -215,12 +281,32 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
     final transactions = filteredTransactions;
     final isLoading =
         (getHistoryState.getHistoryState.isLoading ||
-            recentHistoryState.recentHistoryState.isLoading) &&
+            (archive == null &&
+                recentHistoryState.recentHistoryState.isLoading)) &&
         transactions.isEmpty;
 
     return Scaffold(
       backgroundColor: AppColors.background,
-      appBar: AppBar(title: const Text('Activity')),
+      appBar: AppBar(
+        title: Text(
+          archive == null ? 'Activity' : DateFormat.yMMM().format(archive!),
+        ),
+        actions: [
+          if (archive != null)
+            TextButton(
+              onPressed: () {
+                archive = null;
+                _clearAllFilters();
+              },
+              child: const Text('Current'),
+            ),
+          TextButton.icon(
+            onPressed: _pickArchive,
+            icon: const Icon(Icons.inventory_2_outlined),
+            label: const Text('Archive'),
+          ),
+        ],
+      ),
       body: Column(
         children: [
           Padding(
@@ -231,10 +317,12 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
                   child: TextField(
                     controller: searchController,
                     onChanged: (value) => setState(() {}),
-                    decoration: const InputDecoration(
-                      hintText: 'Search transactions',
+                    decoration: InputDecoration(
+                      hintText: archive == null
+                          ? 'Search transactions'
+                          : 'Search loaded records',
                       isDense: true,
-                      prefixIcon: Icon(Icons.search_rounded),
+                      prefixIcon: const Icon(Icons.search_rounded),
                       fillColor: Colors.white,
                     ),
                   ),
@@ -251,7 +339,8 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
 
           // Error State
           if (getHistoryState.getHistoryState.isError ||
-              recentHistoryState.recentHistoryState.isError)
+              (archive == null &&
+                  recentHistoryState.recentHistoryState.isError))
             Container(
               color: Colors.red.shade50,
               padding: EdgeInsets.all(16),
@@ -298,12 +387,29 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
             ),
           ),
 
+          if (getHistoryState.getHistoryResponse?.hasMore == true)
+            TextButton(
+              onPressed: getHistoryState.getHistoryState.isLoadMore
+                  ? null
+                  : () => ref
+                        .read(activityHistoryNotifierProvider.notifier)
+                        .getHistory(filterData: filterData, more: true),
+              child: Text(
+                getHistoryState.getHistoryState.isLoadMore
+                    ? 'Loading…'
+                    : 'Load More Transactions',
+              ),
+            ),
           // Transactions List
           Expanded(
             child: isLoading
                 ? Center(child: CircularProgressIndicator())
                 : transactions.isEmpty
-                ? _buildEmptyState()
+                ? getHistoryState.getHistoryResponse?.missingArchive == true
+                      ? const Center(
+                          child: Text('No archive available for this month.'),
+                        )
+                      : _buildEmptyState()
                 : RefreshIndicator(
                     onRefresh: _loadTransactions,
                     child: ListView.builder(
@@ -482,112 +588,117 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        // Date Range Section
-                        Text(
-                          'Date Range',
-                          style: TextStyle(
-                            fontSize: 16,
-                            fontWeight: FontWeight.w600,
-                            color: AppColors.textPrimary,
+                        if (archive == null) ...[
+                          Text(
+                            'Date Range',
+                            style: TextStyle(
+                              fontSize: 16,
+                              fontWeight: FontWeight.w600,
+                              color: AppColors.textPrimary,
+                            ),
                           ),
-                        ),
-                        SizedBox(height: 12),
+                          SizedBox(height: 12),
 
-                        Row(
-                          children: [
-                            Expanded(
-                              child: GestureDetector(
-                                onTap: () async {
-                                  await _selectDate(context, true);
-                                  if (context.mounted) setModalState(() {});
-                                },
-                                child: Container(
-                                  padding: EdgeInsets.all(16),
-                                  decoration: BoxDecoration(
-                                    border: Border.all(color: AppColors.border),
-                                    borderRadius: BorderRadius.circular(8),
-                                    color: AppColors.background,
-                                  ),
-                                  child: Column(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
-                                    children: [
-                                      Text(
-                                        'From',
-                                        style: TextStyle(
-                                          fontSize: 12,
-                                          color: AppColors.textSecondary,
-                                        ),
+                          Row(
+                            children: [
+                              Expanded(
+                                child: GestureDetector(
+                                  onTap: () async {
+                                    await _selectDate(context, true);
+                                    if (context.mounted) setModalState(() {});
+                                  },
+                                  child: Container(
+                                    padding: EdgeInsets.all(16),
+                                    decoration: BoxDecoration(
+                                      border: Border.all(
+                                        color: AppColors.border,
                                       ),
-                                      SizedBox(height: 4),
-                                      Text(
-                                        startDateController.text.isEmpty
-                                            ? 'Select start date'
-                                            : startDateController.text,
-                                        style: TextStyle(
-                                          fontSize: 14,
-                                          color:
-                                              startDateController.text.isEmpty
-                                              ? AppColors.textSecondary
-                                              : AppColors.textPrimary,
-                                          fontWeight: FontWeight.w500,
+                                      borderRadius: BorderRadius.circular(8),
+                                      color: AppColors.background,
+                                    ),
+                                    child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        Text(
+                                          'From',
+                                          style: TextStyle(
+                                            fontSize: 12,
+                                            color: AppColors.textSecondary,
+                                          ),
                                         ),
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                              ),
-                            ),
-
-                            SizedBox(width: 12),
-
-                            Expanded(
-                              child: GestureDetector(
-                                onTap: () async {
-                                  await _selectDate(context, false);
-                                  if (context.mounted) setModalState(() {});
-                                },
-                                child: Container(
-                                  padding: EdgeInsets.all(16),
-                                  decoration: BoxDecoration(
-                                    border: Border.all(color: AppColors.border),
-                                    borderRadius: BorderRadius.circular(8),
-                                    color: AppColors.background,
-                                  ),
-                                  child: Column(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
-                                    children: [
-                                      Text(
-                                        'To',
-                                        style: TextStyle(
-                                          fontSize: 12,
-                                          color: AppColors.textSecondary,
+                                        SizedBox(height: 4),
+                                        Text(
+                                          startDateController.text.isEmpty
+                                              ? 'Select start date'
+                                              : startDateController.text,
+                                          style: TextStyle(
+                                            fontSize: 14,
+                                            color:
+                                                startDateController.text.isEmpty
+                                                ? AppColors.textSecondary
+                                                : AppColors.textPrimary,
+                                            fontWeight: FontWeight.w500,
+                                          ),
                                         ),
-                                      ),
-                                      SizedBox(height: 4),
-                                      Text(
-                                        endDateController.text.isEmpty
-                                            ? 'Select end date'
-                                            : endDateController.text,
-                                        style: TextStyle(
-                                          fontSize: 14,
-                                          color: endDateController.text.isEmpty
-                                              ? AppColors.textSecondary
-                                              : AppColors.textPrimary,
-                                          fontWeight: FontWeight.w500,
-                                        ),
-                                      ),
-                                    ],
+                                      ],
+                                    ),
                                   ),
                                 ),
                               ),
-                            ),
-                          ],
-                        ),
 
-                        SizedBox(height: 20),
+                              SizedBox(width: 12),
 
+                              Expanded(
+                                child: GestureDetector(
+                                  onTap: () async {
+                                    await _selectDate(context, false);
+                                    if (context.mounted) setModalState(() {});
+                                  },
+                                  child: Container(
+                                    padding: EdgeInsets.all(16),
+                                    decoration: BoxDecoration(
+                                      border: Border.all(
+                                        color: AppColors.border,
+                                      ),
+                                      borderRadius: BorderRadius.circular(8),
+                                      color: AppColors.background,
+                                    ),
+                                    child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        Text(
+                                          'To',
+                                          style: TextStyle(
+                                            fontSize: 12,
+                                            color: AppColors.textSecondary,
+                                          ),
+                                        ),
+                                        SizedBox(height: 4),
+                                        Text(
+                                          endDateController.text.isEmpty
+                                              ? 'Select end date'
+                                              : endDateController.text,
+                                          style: TextStyle(
+                                            fontSize: 14,
+                                            color:
+                                                endDateController.text.isEmpty
+                                                ? AppColors.textSecondary
+                                                : AppColors.textPrimary,
+                                            fontWeight: FontWeight.w500,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+
+                          SizedBox(height: 20),
+                        ],
                         // Amount Range Section
                         Text(
                           'Amount Range',

@@ -25,6 +25,7 @@ import '../presentation/model/arena_request.dart';
 import '../presentation/model/arena_response.dart';
 import '../presentation/notifier/arena_catalog_notifier.dart';
 import '../presentation/notifier/arena_catalog_state.dart';
+import '../presentation/notifier/payment_recovery.dart';
 import '../presentation/repository/arena_repository.dart';
 
 part 'arena_section_screen.dart';

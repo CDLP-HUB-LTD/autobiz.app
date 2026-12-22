@@ -4,6 +4,8 @@ import 'package:autobiz_app/core/widgets/top_snack_bar.dart';
 import 'package:autobiz_app/generate_account/presentation/model/generate_account_number_request.dart';
 import 'package:autobiz_app/generate_account/presentation/notifier/generate_account_number_notifier.dart';
 import 'package:flutter/material.dart';
+import 'package:autobiz_app/generate_account/presentation/model/generate_account_number_response.dart';
+import 'package:autobiz_app/login_screen/presentation/notifier/login_screen_notifier.dart';
 import 'package:flutter/services.dart';
 import 'package:autobiz_app/const/app_colors.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -19,10 +21,14 @@ class GenerateAccountNumber extends ConsumerStatefulWidget {
 class _GenerateAccountNumberState extends ConsumerState<GenerateAccountNumber>
     with TickerProviderStateMixin {
   bool _isGenerating = false;
-  bool _accountGenerated = false;
-  String _generatedAccountNumber = '';
-  String _bankName = '';
-  String _customerName = '';
+  final _code = TextEditingController();
+  GenerateAccountNumberResponse? _challenge;
+  List<AccountInfo> _accounts = const [];
+  int _selected = 0;
+  bool get _accountGenerated => _accounts.isNotEmpty;
+  String get _generatedAccountNumber => _accounts[_selected].accountNumber;
+  String get _bankName => _accounts[_selected].bankName;
+  String get _customerName => _accounts[_selected].customerName;
   String? _errorMessage;
   late AnimationController _animationController;
   late Animation<double> _fadeAnimation;
@@ -49,109 +55,132 @@ class _GenerateAccountNumberState extends ConsumerState<GenerateAccountNumber>
 
   @override
   void dispose() {
+    _code.dispose();
     _animationController.dispose();
     super.dispose();
   }
 
-  void _generateAccountNumber() async {
+  Future<void> _generateAccountNumber() =>
+      _submit(const GenerateAccountNumberRequest.generate());
+
+  Future<void> _submit(GenerateAccountNumberRequest request) async {
+    if (_isGenerating) return;
     setState(() {
       _isGenerating = true;
-      _accountGenerated = false;
       _errorMessage = null;
     });
-
-    try {
-      // Create the request object
-      final accountRequest = GenerateAccountNumberRequest(
-        process: "au_mobile_kyc",
-        cmd: "process_account_number",
-      );
-
-      // Make the actual API call
+    final result = await ref
+        .read(generateAccountNumberNotifierProvider.notifier)
+        .submit(request);
+    if (!mounted) return;
+    _code.clear();
+    if (result.status && !result.otpRequired && result.accounts.isNotEmpty) {
       await ref
-          .read(generateAccountNumberNotifierProvider.notifier)
-          .generateAccountNumber(
-            data: accountRequest,
-            onSuccess: (String message) {
-              // Since we only get the message, we need to get the actual response data from the state
-              final responseData = ref
-                  .read(generateAccountNumberNotifierProvider)
-                  .generateAccountNumberResponse;
-
-              try {
-                if (responseData != null) {
-                  // Parse the response data using your updated model
-                  final accountInfo = responseData.data?.firstAccount;
-                  final customerName =
-                      accountInfo?.customerName ?? 'Valued Customer';
-
-                  if (accountInfo != null) {
-                    _generatedAccountNumber =
-                        accountInfo.accountNumber ?? '0000000000';
-                    _bankName = accountInfo.bankName ?? 'AutoBiz Bank';
-                    _customerName = customerName;
-                  } else {
-                    _generatedAccountNumber = '0000000000';
-                    _bankName = 'AutoBiz Bank';
-                  }
-                } else {
-                  _generatedAccountNumber = '0000000000';
-                  _bankName = 'AutoBiz Bank';
-                }
-              } catch (e) {
-                print('Error parsing response: $e');
-                _generatedAccountNumber = '0000000000';
-                _bankName = 'AutoBiz Bank';
-              }
-
-              setState(() {
-                _isGenerating = false;
-                _accountGenerated = true;
-              });
-
-              // Start animation
-              _animationController.forward();
-
-              // Show success message
-              if (mounted) {
-                showTopSnackBar(
-                  context,
-                  SnackBar(
-                    content: Row(
-                      children: [
-                        const Icon(
-                          Icons.check_circle,
-                          color: Colors.white,
-                          size: 20,
-                        ),
-                        const SizedBox(width: 8),
-                        Text(
-                          message,
-                        ), // Use the actual success message from API
-                      ],
-                    ),
-                    duration: const Duration(seconds: 3),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                  ),
-                  isSuccess: true,
-                );
-              }
-            },
-            onError: (String error) {
-              setState(() {
-                _isGenerating = false;
-                _errorMessage = error;
-              });
-            },
+          .read(loginScreenNotifierProvider.notifier)
+          .updateWalletAccounts(
+            result.accounts.map((account) => account.toJson()).toList(),
           );
-    } catch (e) {
+      if (!mounted) return;
       setState(() {
+        _challenge = null;
         _isGenerating = false;
-        _errorMessage = 'An unexpected error occurred. Please try again.';
+        _accounts = result.accounts;
       });
+      _animationController.forward();
+      return;
     }
+    setState(() {
+      _isGenerating = false;
+      if (!result.status) {
+        _errorMessage =
+            result.serverMessage ??
+            'Unable to confirm your account. Please try again.';
+      } else if (result.otpRequired && result.gateway.isNotEmpty) {
+        _challenge = result;
+      } else {
+        _challenge = null;
+        _errorMessage =
+            'No bank account details were returned. Check your wallet or try again.';
+      }
+    });
+  }
+
+  void _verifyCode() {
+    final challenge = _challenge!;
+    if (challenge.expiresAt?.isBefore(DateTime.now()) == true) {
+      setState(
+        () => _errorMessage = 'This code has expired. Request a new code.',
+      );
+      return;
+    }
+    if (_code.text.length < 4) {
+      setState(() => _errorMessage = 'Enter the 4 to 8 digit code.');
+      return;
+    }
+    _submit(
+      GenerateAccountNumberRequest.verify(
+        gateway: challenge.gateway,
+        otp: _code.text,
+      ),
+    );
+  }
+
+  Widget _verificationScreen(GenerateAccountNumberResponse challenge) {
+    final expiry = challenge.expiresAt;
+    return Scaffold(
+      appBar: AppBar(title: const Text('Verify bank account')),
+      body: SafeArea(
+        child: ListView(
+          padding: const EdgeInsets.all(24),
+          children: [
+            Text(
+              challenge.serverMessage ?? 'Enter the code sent by your bank.',
+            ),
+            if (challenge.accountsGenerated)
+              const Text(
+                'Some accounts are already available. This code is for the remaining account.',
+              ),
+            if (expiry != null)
+              Text(
+                'Code expires at ${TimeOfDay.fromDateTime(expiry).format(context)}',
+              ),
+            const SizedBox(height: 20),
+            TextField(
+              controller: _code,
+              enabled: !_isGenerating,
+              keyboardType: TextInputType.number,
+              autofillHints: const [AutofillHints.oneTimeCode],
+              inputFormatters: [
+                FilteringTextInputFormatter.digitsOnly,
+                LengthLimitingTextInputFormatter(8),
+              ],
+              decoration: const InputDecoration(
+                labelText: 'Verification code',
+                border: OutlineInputBorder(),
+              ),
+              onSubmitted: (_) => _verifyCode(),
+            ),
+            if (_errorMessage != null)
+              Padding(
+                padding: const EdgeInsets.only(top: 12),
+                child: Text(
+                  _errorMessage!,
+                  style: TextStyle(color: Theme.of(context).colorScheme.error),
+                ),
+              ),
+            const SizedBox(height: 20),
+            FilledButton(
+              onPressed: _isGenerating ? null : _verifyCode,
+              child: Text(_isGenerating ? 'Please wait…' : 'Verify code'),
+            ),
+            TextButton(
+              onPressed: _isGenerating ? null : _generateAccountNumber,
+              child: const Text('Request a new code'),
+            ),
+          ],
+        ),
+      ),
+    );
   }
 
   void _copyAccountNumber() async {
@@ -190,6 +219,8 @@ class _GenerateAccountNumberState extends ConsumerState<GenerateAccountNumber>
 
   @override
   Widget build(BuildContext context) {
+    ref.watch(generateAccountNumberNotifierProvider);
+    if (_challenge != null) return _verificationScreen(_challenge!);
     return Scaffold(
       backgroundColor: AppColors.background,
       body: SafeArea(
@@ -402,6 +433,27 @@ class _GenerateAccountNumberState extends ConsumerState<GenerateAccountNumber>
                                   ),
                                   const SizedBox(height: 24),
 
+                                  if (_accounts.length > 1)
+                                    DropdownButton<int>(
+                                      isExpanded: true,
+                                      value: _selected,
+                                      items: [
+                                        for (final (index, account)
+                                            in _accounts.indexed)
+                                          DropdownMenuItem(
+                                            value: index,
+                                            child: Text(
+                                              '${account.bankName} · ${account.accountNumber}',
+                                              overflow: TextOverflow.ellipsis,
+                                            ),
+                                          ),
+                                      ],
+                                      onChanged: (index) {
+                                        if (index != null) {
+                                          setState(() => _selected = index);
+                                        }
+                                      },
+                                    ),
                                   // Account Details Card
                                   Container(
                                     width: double.infinity,

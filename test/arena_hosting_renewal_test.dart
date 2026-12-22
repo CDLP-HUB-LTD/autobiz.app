@@ -1,3 +1,5 @@
+import 'package:autobiz_app/arena/presentation/notifier/payment_recovery.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:autobiz_app/arena/view/arena_screen.dart';
 import 'package:autobiz_app/const/app_theme.dart';
 import 'package:autobiz_app/data/api_client.dart';
@@ -7,6 +9,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
+  setUp(() => FlutterSecureStorage.setMockInitialValues({}));
   testWidgets('Hosting renews the active plan from one quoted review', (
     tester,
   ) async {
@@ -96,7 +99,10 @@ void main() {
     );
     await tester.pumpWidget(
       ProviderScope(
-        overrides: [apiDioProvider.overrideWithValue(dio)],
+        overrides: [
+          apiDioProvider.overrideWithValue(dio),
+          paymentOwnerProvider.overrideWithValue('fixture'),
+        ],
         child: MaterialApp(
           theme: buildAutobizTheme(),
           home: const ArenaScreen(

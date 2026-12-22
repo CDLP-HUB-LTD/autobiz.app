@@ -33,12 +33,18 @@ class GetHistoryRequest {
         cmd: json["cmd"],
         start: json["start"],
         length: json["length"],
-        filterData: FilterData.fromJson(json["filterData"]),
+        filterData: FilterData.fromJson({
+          ...json["filterData"] as Map<String, dynamic>,
+          "archive_month": json["archive_month"],
+        }),
       );
 
   Map<String, dynamic> toJson() => {
     "process": process,
     "cmd": cmd,
+    "supports_pagination": 1,
+    if (filterData.archiveMonth != null)
+      "archive_month": filterData.archiveMonth,
     "start": start,
     "length": length,
     "filterData": filterData.toJson(),
@@ -49,6 +55,7 @@ class FilterData {
   final String process;
   final String startDate;
   final String endDate;
+  final String? archiveMonth;
   final num? amountMin;
   final num? amountMax;
 
@@ -56,6 +63,7 @@ class FilterData {
     required this.process,
     required this.startDate,
     required this.endDate,
+    this.archiveMonth,
     required this.amountMin,
     required this.amountMax,
   });
@@ -70,6 +78,7 @@ class FilterData {
     process: process ?? this.process,
     startDate: startDate ?? this.startDate,
     endDate: endDate ?? this.endDate,
+    archiveMonth: archiveMonth,
     amountMin: amountMin ?? this.amountMin,
     amountMax: amountMax ?? this.amountMax,
   );
@@ -77,6 +86,7 @@ class FilterData {
   factory FilterData.fromJson(Map<String, dynamic> json) => FilterData(
     process: json["process"],
     startDate: json["start_date"],
+    archiveMonth: json["archive_month"],
     endDate: json["end_date"],
     amountMin: json["amount_min"],
     amountMax: json["amount_max"],

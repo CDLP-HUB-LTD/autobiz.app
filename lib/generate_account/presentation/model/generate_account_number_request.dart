@@ -1,17 +1,22 @@
 class GenerateAccountNumberRequest {
-  final String process;
-  final String cmd;
+  const GenerateAccountNumberRequest.generate() : gateway = '', otp = '';
+  const GenerateAccountNumberRequest.verify({
+    required this.gateway,
+    required this.otp,
+  });
 
-  GenerateAccountNumberRequest({required this.process, required this.cmd});
+  final String gateway;
+  final String otp;
 
-  GenerateAccountNumberRequest copyWith({String? process, String? cmd}) =>
-      GenerateAccountNumberRequest(
-        process: process ?? this.process,
-        cmd: cmd ?? this.cmd,
-      );
-
-  factory GenerateAccountNumberRequest.fromJson(Map<String, dynamic> json) =>
-      GenerateAccountNumberRequest(process: json["process"], cmd: json["cmd"]);
-
-  Map<String, dynamic> toJson() => {"process": process, "cmd": cmd};
+  Map<String, dynamic> toJson() => {
+    'process': 'au_mobile_kyc',
+    if (gateway.isEmpty) ...{
+      'cmd': 'process_account_number',
+      'supports_account_otp': 1,
+    } else ...{
+      'cmd': 'verify_account_otp',
+      'gateway': gateway,
+      'otp': otp,
+    },
+  };
 }

@@ -21,6 +21,7 @@ class CreateTicketTab extends ConsumerStatefulWidget {
 
 class _CreateTicketTabState extends ConsumerState<CreateTicketTab> {
   final _formKey = GlobalKey<FormState>();
+  String _category = 'general';
   final _titleController = TextEditingController();
   final _descriptionController = TextEditingController();
   final _imagePicker = ImagePicker();
@@ -225,12 +226,12 @@ class _CreateTicketTabState extends ConsumerState<CreateTicketTab> {
       final request = CreateTicketRequest(
         process: "au_mobile_ticket",
         cmd: "create_ticket",
+        category: _category,
         title: _titleController.text.trim(),
         description: _descriptionController.text.trim(),
         images: imagesJson,
       );
 
-      debugPrint('Submitting ticket with title: ${request.title}');
       debugPrint('Images data length: ${request.images.length}');
 
       await ref
@@ -296,6 +297,24 @@ class _CreateTicketTabState extends ConsumerState<CreateTicketTab> {
             ),
             const SizedBox(height: 12),
 
+            DropdownButtonFormField<String>(
+              initialValue: _category,
+              decoration: const InputDecoration(
+                labelText: 'Ticket Category',
+                border: OutlineInputBorder(),
+              ),
+              items: [
+                for (final category in CreateTicketRequest.categories.entries)
+                  DropdownMenuItem(
+                    value: category.key,
+                    child: Text(category.value),
+                  ),
+              ],
+              onChanged: _isSubmitting
+                  ? null
+                  : (value) => setState(() => _category = value ?? 'general'),
+            ),
+            const SizedBox(height: 16),
             // Title Field
             const Text(
               'Title *',
@@ -464,9 +483,9 @@ class _CreateTicketTabState extends ConsumerState<CreateTicketTab> {
             Container(
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
-                color: Colors.blue.withOpacity(0.1),
+                color: Colors.blue.withValues(alpha: 0.1),
                 borderRadius: BorderRadius.circular(8),
-                border: Border.all(color: Colors.blue.withOpacity(0.3)),
+                border: Border.all(color: Colors.blue.withValues(alpha: 0.3)),
               ),
               child: Row(
                 children: [

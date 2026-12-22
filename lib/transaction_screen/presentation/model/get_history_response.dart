@@ -6,6 +6,13 @@ class GetHistoryResponse {
   final List<dynamic>? errorData;
   final dynamic error;
 
+  Map get _pagination =>
+      dataResult?.firstOrNull is Map ? dataResult!.first as Map : const {};
+  String? get archiveMonth => _pagination['archive_month']?.toString();
+  bool get missingArchive => _pagination['archive_available'] == false;
+  int get page => int.tryParse(_pagination['page'].toString()) ?? 1;
+  bool get hasMore => _pagination['has_more'] == true;
+
   GetHistoryResponse({
     this.serverMessage,
     this.status,

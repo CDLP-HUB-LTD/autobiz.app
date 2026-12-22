@@ -26,6 +26,32 @@ void main() {
   });
 
   test(
+    'Public auth commands send neither a session cookie nor a bearer key',
+    () async {
+      final container = ProviderContainer();
+      addTearDown(container.dispose);
+      final dio = container.read(apiDioProvider);
+      dio.httpClientAdapter = _RecordingAdapter((options, body) {
+        expect(options.headers['Authorization'], isNull);
+        expect(options.headers['Cookie'], isNull);
+        return _json({'status': true});
+      });
+      for (final cmd in [
+        'autobiz_register',
+        'forgot_password',
+        'resend_otp',
+        'verify_mobile_email',
+        'change_password',
+      ]) {
+        await dio.post<Object>(
+          autobizMobileEndpoint,
+          data: {'process': 'au_mobile_auth', 'cmd': cmd},
+        );
+      }
+    },
+  );
+
+  test(
     'legacy JSON requests use the shared client and decode typed responses',
     () async {
       final container = ProviderContainer();

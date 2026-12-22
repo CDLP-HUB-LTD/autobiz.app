@@ -13,15 +13,32 @@ class GetHistoryNotifier extends AutoDisposeNotifier<GetHistoryState> {
     return GetHistoryState.initial();
   }
 
-  Future<void> getHistory({required FilterData filterData}) async {
+  Future<void> getHistory({
+    required FilterData filterData,
+    bool more = false,
+  }) async {
+    final previous = state.getHistoryResponse;
+    if (more &&
+        (previous?.hasMore != true ||
+            state.getHistoryState.isLoadMore ||
+            state.getHistoryState.isLoading)) {
+      return;
+    }
+    final page = more ? previous!.page + 1 : 1;
     final request = ++_latestRequest;
     final repository = ref.read(getHistoryRepositoryProvider);
-    state = state.copyWith(getHistoryState: LoadState.loading);
+    state = more
+        ? state.copyWith(getHistoryState: LoadState.loadmore)
+        : GetHistoryState.initial().copyWith(
+            getHistoryState: LoadState.loading,
+          );
 
     final data = GetHistoryRequest(
       process: "au_mobile_website",
-      cmd: "get_all_wallet_history",
-      start: 1,
+      cmd: filterData.archiveMonth == null
+          ? "get_all_wallet_history"
+          : "get_archived_wallet_history",
+      start: page,
       length: 20,
       filterData: filterData,
     );
@@ -30,13 +47,19 @@ class GetHistoryNotifier extends AutoDisposeNotifier<GetHistoryState> {
       if (request != _latestRequest) return;
       if (!value.status) throw StateError('Could not load transactions.');
 
+      final response = value.data;
+      if (response == null ||
+          response.page != page ||
+          response.archiveMonth != filterData.archiveMonth) {
+        throw StateError('Unexpected page.');
+      }
       state = state.copyWith(
         getHistoryState: LoadState.idle,
-        getHistoryResponse: value.data,
+        getHistoryResponse: more
+            ? response.copyWith(data: [...?previous?.data, ...?response.data])
+            : response,
       );
-      // onSuccess(value.data?.serverMessage ?? '');
-    } catch (e) {
-      // onError(e.toString());
+    } catch (_) {
       if (request == _latestRequest) {
         state = state.copyWith(getHistoryState: LoadState.error);
       }

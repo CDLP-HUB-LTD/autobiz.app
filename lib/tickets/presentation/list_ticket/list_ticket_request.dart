@@ -29,8 +29,6 @@ class ListTicketsRequest {
       json['status'] = status;
     }
 
-    print('[log] Request data: $json'); // Debug log
-
     return json;
   }
 

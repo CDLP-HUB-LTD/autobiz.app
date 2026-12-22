@@ -4,6 +4,7 @@ import 'package:autobiz_app/core/widgets/top_snack_bar.dart';
 import 'package:autobiz_app/complete_kyc/presentation/notifier/complete_kyc_notifier.dart';
 import 'package:autobiz_app/generate_account/view/generate_account_number.dart';
 import 'package:flutter/material.dart';
+import 'package:autobiz_app/login_screen/presentation/notifier/login_screen_notifier.dart';
 import 'package:flutter/services.dart';
 import 'package:autobiz_app/const/app_colors.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -24,8 +25,29 @@ class _CompleteKycScreenState extends ConsumerState<CompleteKycScreen> {
   final TextEditingController _idNumberController = TextEditingController();
   final TextEditingController _phoneController = TextEditingController();
 
-  final String _selectedVerificationMethod =
-      'bvn_or_nin'; // Keep constant for API
+  late final String _selectedVerificationMethod;
+  @override
+  void initState() {
+    super.initState();
+    final verifier = ref
+        .read(loginScreenNotifierProvider)
+        .loginScreenResponse
+        ?.data
+        ?.kyc
+        ?.verifier;
+    _selectedVerificationMethod = switch (verifier) {
+      'use_bvn' => 'use_bvn',
+      'use_nin' => 'use_nin',
+      _ => 'bvn_or_nin',
+    };
+    if (_selectedVerificationMethod != 'bvn_or_nin') {
+      _selectedIdType = _selectedVerificationMethod.substring(4);
+      _verificationOptions.removeWhere(
+        (option) => option['value'] != _selectedIdType,
+      );
+    }
+  }
+
   String? _selectedIdType; // 'bvn' or 'nin' - for user selection
   DateTime? _selectedDate;
   bool _isLoading = false;
@@ -101,14 +123,12 @@ class _CompleteKycScreenState extends ConsumerState<CompleteKycScreen> {
             firstName: _firstNameController.text.trim(),
             lastName: _lastNameController.text.trim(),
             dob: _selectedDate!,
-            verificationMethod: "bvn_or_nin",
+            verificationMethod: _selectedVerificationMethod,
             bvnNumber: idNumber,
             bvnPhone: phoneNumber,
             ninNumber: null,
             ninPhone: null,
           );
-
-          print('💡💡[LOG]💡💡 Sending BVN verification for: $idNumber');
         } else if (_selectedIdType == 'nin') {
           // Send NIN request
           kycRequest = CompletekycRequest(
@@ -117,29 +137,28 @@ class _CompleteKycScreenState extends ConsumerState<CompleteKycScreen> {
             firstName: _firstNameController.text.trim(),
             lastName: _lastNameController.text.trim(),
             dob: _selectedDate!,
-            verificationMethod: "bvn_or_nin",
+            verificationMethod: _selectedVerificationMethod,
             ninNumber: idNumber,
             ninPhone: phoneNumber,
             bvnNumber: null,
             bvnPhone: null,
           );
-
-          print('💡💡[LOG]💡💡 Sending NIN verification for: $idNumber');
         } else {
           throw Exception('Please select a verification method');
         }
-
-        // Print the request body for debugging
-        print('💡💡[LOG]💡💡 Request body: ${kycRequest.toJson()}');
 
         await ref
             .read(completekycNotifierProvider.notifier)
             .completekyc(
               data: kycRequest,
-              onSuccess: (response) {
-                setState(() {
-                  _isLoading = false;
-                });
+              onSuccess: (response) async {
+                if (!mounted) return;
+                await ref
+                    .read(loginScreenNotifierProvider.notifier)
+                    .markIdentityVerified(
+                      kycRequest.bvnNumber != null ? 'bvn' : 'nin',
+                    );
+                if (!mounted) return;
                 if (mounted) {
                   showTopSnackBar(
                     context,
@@ -177,6 +196,7 @@ class _CompleteKycScreenState extends ConsumerState<CompleteKycScreen> {
                 }
               },
               onError: (error) {
+                if (!mounted) return;
                 setState(() {
                   _isLoading = false;
                 });
@@ -185,7 +205,8 @@ class _CompleteKycScreenState extends ConsumerState<CompleteKycScreen> {
                 }
               },
             );
-      } catch (e) {
+      } catch (_) {
+        if (!mounted) return;
         setState(() {
           _isLoading = false;
         });
@@ -194,7 +215,9 @@ class _CompleteKycScreenState extends ConsumerState<CompleteKycScreen> {
           showTopSnackBar(
             context,
             SnackBar(
-              content: Text('Error: ${e.toString()}'),
+              content: const Text(
+                'Unable to verify your details. Please try again.',
+              ),
               duration: const Duration(seconds: 3),
             ),
             isSuccess: false,
@@ -205,16 +228,12 @@ class _CompleteKycScreenState extends ConsumerState<CompleteKycScreen> {
   }
 
   void _showKycFailureDialog([String? specificError]) {
-    // Debug log to see what we received
-    print('💡💡[LOG]💡💡 Dialog received error: $specificError');
-
     // Use the exact server message if available
     String errorMessage =
         specificError ??
         'We were unable to verify your identity. Please check your details and try again.';
 
     // Log what will be displayed
-    print('💡💡[LOG]💡💡 Dialog will display: $errorMessage');
 
     showDialog(
       context: context,
@@ -335,13 +354,16 @@ class _CompleteKycScreenState extends ConsumerState<CompleteKycScreen> {
     _idNumberController.clear();
     _phoneController.clear();
     setState(() {
-      _selectedIdType = null;
+      _selectedIdType = _verificationOptions.length == 1
+          ? _verificationOptions.single['value']
+          : null;
       _selectedDate = null;
     });
   }
 
   @override
   Widget build(BuildContext context) {
+    ref.watch(completekycNotifierProvider);
     return Scaffold(
       backgroundColor: AppColors.background,
       body: SafeArea(
@@ -632,13 +654,15 @@ class _CompleteKycScreenState extends ConsumerState<CompleteKycScreen> {
                                 child: Text(option['label']!),
                               );
                             }).toList(),
-                            onChanged: (String? newValue) {
-                              setState(() {
-                                _selectedIdType = newValue;
-                                _idNumberController.clear();
-                                _phoneController.clear();
-                              });
-                            },
+                            onChanged: _isLoading
+                                ? null
+                                : (String? newValue) {
+                                    setState(() {
+                                      _selectedIdType = newValue;
+                                      _idNumberController.clear();
+                                      _phoneController.clear();
+                                    });
+                                  },
                             validator: (value) {
                               if (value == null || value.isEmpty) {
                                 return 'Please select a verification method';

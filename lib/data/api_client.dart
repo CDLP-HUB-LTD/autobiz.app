@@ -21,7 +21,7 @@ final apiDioProvider = Provider<Dio>((ref) {
     ),
   );
   dio.interceptors.add(
-    HeaderInterCeptor(dio: dio, secureStorage: ref.read(localStorageProvider)),
+    HeaderInterCeptor(secureStorage: ref.read(localStorageProvider)),
   );
   dio.interceptors.add(
     LogInterceptor(

@@ -5,7 +5,10 @@ import 'firebase_options.dart';
 import 'package:autobiz_app/const/app_theme.dart';
 import 'package:autobiz_app/dashboard_screen/view/workspace_screen.dart';
 import 'package:autobiz_app/notification/notification_screen.dart';
-import 'package:autobiz_app/hosting_screen/view/hosting_screen.dart';
+import 'package:autobiz_app/arena/view/arena_screen.dart';
+import 'package:autobiz_app/login_screen/presentation/notifier/login_screen_notifier.dart';
+import 'package:autobiz_app/notification/notification_notifier.dart';
+import 'package:autobiz_app/notification/restricted_feed.dart';
 import 'package:autobiz_app/login_screen/view/login_screen.dart';
 import 'package:autobiz_app/transaction_screen/view/transaction_screen.dart';
 import 'package:autobiz_app/website_screen/view/website_screen.dart';
@@ -25,8 +28,7 @@ Future<void> _firebaseMessagingBackgroundHandler(RemoteMessage message) async {
   // Initialize Firebase for background messages
   await Firebase.initializeApp();
 
-  print('📱 Background message received: ${message.notification?.title}');
-  // Handle background message logic here if needed
+  await storeBackgroundNotification(message);
 }
 
 void main() async {
@@ -57,7 +59,7 @@ class MyApp extends StatelessWidget {
   Widget build(BuildContext context) {
     return MaterialApp(
       debugShowCheckedModeBanner: false,
-      title: 'Autobiz',
+      title: 'AutoBiz',
       theme: buildAutobizTheme(),
       home: const LoginScreen(),
 
@@ -65,7 +67,20 @@ class MyApp extends StatelessWidget {
       onGenerateRoute: (settings) {
         switch (settings.name) {
           case '/dashboard':
-            return MaterialPageRoute(builder: (_) => const WorkspaceScreen());
+            return MaterialPageRoute(
+              builder: (_) => Consumer(
+                builder: (context, ref, _) {
+                  final account = ref
+                      .watch(loginScreenNotifierProvider)
+                      .loginScreenResponse
+                      ?.data;
+                  ref.watch(pushTokenSyncProvider);
+                  return account?.restrictedPushOnly == true
+                      ? const RestrictedFeed()
+                      : const WorkspaceScreen();
+                },
+              ),
+            );
 
           case '/websites':
             return MaterialPageRoute(builder: (_) => WebsitesScreen());
@@ -76,7 +91,8 @@ class MyApp extends StatelessWidget {
             if (domain != null) {
               // Direct navigation with specific domain
               return MaterialPageRoute(
-                builder: (_) => HostingScreen(domain: domain),
+                builder: (_) =>
+                    ArenaScreen(domain: domain, initialSection: 'hosting'),
               );
               // } else {
               //   // Show domain selection screen first

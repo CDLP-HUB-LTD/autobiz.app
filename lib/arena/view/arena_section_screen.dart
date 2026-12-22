@@ -183,14 +183,25 @@ class _ArenaSectionState extends ConsumerState<_ArenaSection> {
     bool retryable = false,
   }) async {
     final providers = ProviderScope.containerOf(context, listen: false);
+    final recovery = ref.read(paymentRecoveryProvider(widget.domain).notifier);
+    final tracked = PaymentRecovery.actions.contains(command);
     while (mounted) {
       try {
-        final reply = await _call(
-          command,
-          process: process,
-          fields: fields,
-          attachments: attachments,
-        );
+        final reply = tracked
+            ? await recovery.pay(
+                ArenaRequest(
+                  command,
+                  domain: widget.domain,
+                  process: process ?? _catalog?.process ?? arena,
+                  fields: fields,
+                ),
+              )
+            : await _call(
+                command,
+                process: process,
+                fields: fields,
+                attachments: attachments,
+              );
         _notice(reply.message, isSuccess: true);
         await Future.wait([
           // Home stays mounted while the user checks out in Marketplace.
@@ -200,6 +211,11 @@ class _ArenaSectionState extends ConsumerState<_ArenaSection> {
         ]);
         return;
       } on ArenaException catch (error) {
+        if (tracked && error.uncertain) {
+          throw const ArenaException(
+            'Payment unconfirmed. Use Check status before paying again.',
+          );
+        }
         if (!error.uncertain || !retryable || !mounted) rethrow;
         final retry = await _confirm(
           'Result unconfirmed',
@@ -289,6 +305,80 @@ class _ArenaSectionState extends ConsumerState<_ArenaSection> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         widget.navigation(!_busy),
+        if (ref.watch(paymentRecoveryProvider(widget.domain)).isNotEmpty)
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: Row(
+              children: [
+                for (final action
+                    in ref.watch(paymentRecoveryProvider(widget.domain)).keys)
+                  TextButton.icon(
+                    icon: const Icon(Icons.receipt_long_outlined),
+                    label: Text('${_humanize(action)} · Check status'),
+                    onPressed: _busy
+                        ? null
+                        : () => _run(() async {
+                            try {
+                              final reply = await ref
+                                  .read(
+                                    paymentRecoveryProvider(
+                                      widget.domain,
+                                    ).notifier,
+                                  )
+                                  .check(action);
+                              _notice(reply.message, isSuccess: true);
+                            } on ArenaException catch (error) {
+                              if (!mounted) return;
+                              final reference = ref.read(
+                                paymentRecoveryProvider(widget.domain),
+                              )[action];
+                              if (reference == null) {
+                                _notice(error.message);
+                              } else {
+                                await showDialog<void>(
+                                  context: this.context,
+                                  builder: (context) => AlertDialog(
+                                    title: const Text('Payment unconfirmed'),
+                                    content: SingleChildScrollView(
+                                      child: Column(
+                                        mainAxisSize: MainAxisSize.min,
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
+                                        children: [
+                                          Text(error.message),
+                                          const SizedBox(height: 12),
+                                          const Text(
+                                            'Check again later. If you contact support, include this reference.',
+                                          ),
+                                          const SizedBox(height: 8),
+                                          SelectableText(reference),
+                                        ],
+                                      ),
+                                    ),
+                                    actions: [
+                                      TextButton(
+                                        onPressed: () => Navigator.pop(context),
+                                        child: const Text('Close'),
+                                      ),
+                                    ],
+                                  ),
+                                );
+                              }
+                            }
+                            if (!mounted) return;
+                            if (ref.exists(refreshDataNotifierProvider)) {
+                              await ref
+                                  .read(refreshDataNotifierProvider.notifier)
+                                  .refreshData();
+                            }
+                            if (mounted) {
+                              await Future.wait([_load(), _refreshWallet()]);
+                            }
+                          }),
+                  ),
+              ],
+            ),
+          ),
         Padding(
           padding: const EdgeInsets.fromLTRB(16, 4, 16, 2),
           child: Row(

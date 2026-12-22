@@ -587,7 +587,7 @@ class _TicketDetailScreenState extends ConsumerState<TicketDetailScreen> {
                     color: Colors.white,
                     boxShadow: [
                       BoxShadow(
-                        color: Colors.black.withOpacity(0.05),
+                        color: Colors.black.withValues(alpha: 0.05),
                         blurRadius: 4,
                         offset: Offset(0, 2),
                       ),
@@ -617,7 +617,7 @@ class _TicketDetailScreenState extends ConsumerState<TicketDetailScreen> {
                               decoration: BoxDecoration(
                                 color: _getPriorityColor(
                                   priority,
-                                ).withOpacity(0.1),
+                                ).withValues(alpha: 0.1),
                                 borderRadius: BorderRadius.circular(4),
                               ),
                               child: Text(
@@ -712,10 +712,12 @@ class _TicketDetailScreenState extends ConsumerState<TicketDetailScreen> {
                           vertical: 6,
                         ),
                         decoration: BoxDecoration(
-                          color: _getStatusColor(status).withOpacity(0.1),
+                          color: _getStatusColor(status).withValues(alpha: 0.1),
                           borderRadius: BorderRadius.circular(20),
                           border: Border.all(
-                            color: _getStatusColor(status).withOpacity(0.3),
+                            color: _getStatusColor(
+                              status,
+                            ).withValues(alpha: 0.3),
                           ),
                         ),
                         child: Text(
@@ -881,7 +883,9 @@ class _TicketDetailScreenState extends ConsumerState<TicketDetailScreen> {
                               Icon(
                                 Icons.chat_bubble_outline,
                                 size: 60,
-                                color: AppColors.textSecondary.withOpacity(0.5),
+                                color: AppColors.textSecondary.withValues(
+                                  alpha: 0.5,
+                                ),
                               ),
                               SizedBox(height: 16),
                               Text(
@@ -1017,7 +1021,7 @@ class _TicketDetailScreenState extends ConsumerState<TicketDetailScreen> {
                         color: Colors.white,
                         boxShadow: [
                           BoxShadow(
-                            color: Colors.black.withOpacity(0.05),
+                            color: Colors.black.withValues(alpha: 0.05),
                             blurRadius: 4,
                             offset: Offset(0, -2),
                           ),

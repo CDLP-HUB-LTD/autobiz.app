@@ -59,6 +59,11 @@ class BiometricSignIn {
         'Sign in with your password first, then enable biometric sign-in in Profile.',
       );
     }
+    if (login?.data?.restrictedPushOnly == true) {
+      throw const FormatException(
+        'Sign in with your password to open the notification feed.',
+      );
+    }
     if (!await _authenticate('Sign in to Autobiz')) return null;
     final response = await _client.refreshDataRequest(
       RefreshDataRequest(process: 'au_mobile_user', cmd: 'refresh_data'),

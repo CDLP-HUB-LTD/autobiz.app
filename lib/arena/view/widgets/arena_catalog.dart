@@ -167,11 +167,12 @@ extension _ArenaCatalogActions on _ArenaSectionState {
   Widget _catalogTile(ArenaData row) {
     final name = _rowName(row);
     final command = _catalog!.command;
-    final amount =
-        row['amount_to_pay'] ??
-        row['price'] ??
-        row['amount'] ??
-        row['amount_paid'];
+    final amount = command == 'get_bundles'
+        ? _confirmedTotal(row['payable_total'])
+        : row['amount_to_pay'] ??
+              row['price'] ??
+              row['amount'] ??
+              row['amount_paid'];
     final video = _catalogVideoUri(row);
     final description = _firstText([row['description'], row['version_info']]);
     final status = _firstText([
@@ -295,8 +296,11 @@ extension _ArenaCatalogActions on _ArenaSectionState {
     if (command == 'get_bundles' &&
         row['purchasable'] == true &&
         row['bundle_code'] != null &&
-        arenaNumber(row['price']) != null) {
-      action('Buy bundle', () => _buyOffer(row, bundle: true));
+        amount != null) {
+      action(
+        row['recovery_pending'] == true ? 'Resume purchase' : 'Buy bundle',
+        () => _buyOffer(row, bundle: true),
+      );
     }
     if (command == 'get_my_bookings' && row['id'] != null) {
       action('View booking', () => _bookingDetail(row['id']));
@@ -522,8 +526,14 @@ extension _ArenaCatalogActions on _ArenaSectionState {
       return;
     }
     await _submit(
-      'purchase_item',
-      fields: {...fields, 'expected_amount': expected, 'coupon_code': coupon},
+      'purchase_catalog_item',
+      fields: {
+        'request_id': arenaRequestId(),
+        ...fields,
+        'expected_amount': expected,
+        'total_amount': total,
+        'coupon_code': coupon,
+      },
     );
   }
 
@@ -554,11 +564,19 @@ extension _ArenaCatalogActions on _ArenaSectionState {
   }
 
   Future<void> _buyOffer(ArenaData item, {required bool bundle}) async {
-    final total = arenaNumber(item[bundle ? 'price' : 'amount_to_pay'])!;
+    final total = _checkoutTotal(
+      item,
+      bundle ? 'payable_total' : 'amount_to_pay',
+    );
+    final recovery = bundle && item['recovery_pending'] == true;
     if (!await _confirm(
-      bundle ? 'Confirm bundle purchase' : 'Confirm deal purchase',
+      recovery
+          ? 'Resume bundle purchase'
+          : bundle
+          ? 'Confirm bundle purchase'
+          : 'Confirm deal purchase',
       '${_rowName(item)}\nWallet charge: ${_money(total)}',
-      label: 'Pay',
+      label: recovery ? 'Resume' : 'Pay',
     )) {
       return;
     }
@@ -575,11 +593,6 @@ extension _ArenaCatalogActions on _ArenaSectionState {
       },
     );
   }
-}
-
-num _vat(num amount, ArenaData data) {
-  final percentage = arenaNumber(data['vat_percentage']) ?? 0;
-  return data['vat_status'] == 'on' ? (amount * percentage).round() / 100 : 0;
 }
 
 Widget _panel(

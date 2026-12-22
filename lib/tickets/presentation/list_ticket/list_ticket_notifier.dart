@@ -38,22 +38,6 @@ class ListTicketsNotifier extends Notifier<ListTicketsState> {
         throw Exception(value.serverMessage ?? 'Failed to fetch tickets data');
       }
 
-      // Access tickets through the proper chain: value.data.tickets
-      final TicketsData ticketsData = value.data!;
-      final int ticketCount = ticketsData.tickets?.length ?? 0;
-
-      print('✅ Fetched $ticketCount tickets from API');
-
-      // Debug: Print all ticket statuses
-      final tickets = ticketsData.tickets;
-      if (tickets != null) {
-        for (final ticket in tickets) {
-          print(
-            '📋 API returned ticket: ${ticket.title} - Status: ${ticket.status}',
-          );
-        }
-      }
-
       // Success case - update state with the full ListTicketsResponse
       state = state.copyWith(
         listTicketsState: LoadState.idle,
@@ -61,7 +45,6 @@ class ListTicketsNotifier extends Notifier<ListTicketsState> {
         errorMessage: null,
       );
     } catch (e) {
-      print('❌ Error fetching tickets: $e');
       // Error case - update state with error
       state = state.copyWith(
         listTicketsState: LoadState.idle,

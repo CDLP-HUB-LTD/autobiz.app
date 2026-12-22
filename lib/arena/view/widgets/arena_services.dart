@@ -619,10 +619,12 @@ extension _ArenaServices on _ArenaSectionState {
           _rowName(type),
           [
             if (type['description'] != null) arenaText(type['description']),
-            if (_sessionPrice(type) != null) _money(_sessionPrice(type)),
+            if (_confirmedTotal(type['total_amount']) != null)
+              _money(_confirmedTotal(type['total_amount'])),
           ],
           [
-            if (type['id'] != null && _sessionPrice(type) != null)
+            if (type['id'] != null &&
+                _confirmedTotal(type['total_amount']) != null)
               _action('Subscribe', () => _subscribeSession(type)),
           ],
         ),
@@ -632,7 +634,7 @@ extension _ArenaServices on _ArenaSectionState {
           [_money(invoice['total_amount']), arenaText(invoice['created_at'])],
           [
             if (invoice['id'] != null &&
-                arenaNumber(invoice['total_amount']) != null)
+                _confirmedTotal(invoice['total_amount']) != null)
               _action('Pay invoice', () async {
                 if (!await _confirm(
                   'Confirm invoice payment',
@@ -645,6 +647,7 @@ extension _ArenaServices on _ArenaSectionState {
                   'pay_invoice',
                   fields: {
                     'invoice_id': invoice['id'],
+                    'expected_total': _confirmedTotal(invoice['total_amount']),
                     'idempotency_token': arenaRequestId(),
                   },
                   retryable: true,
@@ -675,18 +678,17 @@ extension _ArenaServices on _ArenaSectionState {
     ], label: 'Review payment');
     if (values == null) return;
     final coupon = values.single;
-    final price = coupon.isEmpty
-        ? _sessionPrice(type)
-        : arenaNumber(
+    final total = coupon.isEmpty
+        ? _confirmedTotal(type['total_amount'])
+        : _confirmedTotal(
             (await _call(
               'apply_coupon',
               fields: {'code': coupon, 'session_type_id': type['id']},
-            )).data['new_amount'],
+            )).data['total_amount'],
           );
-    if (price == null) {
+    if (total == null) {
       throw const ArenaException('The support plan price is unavailable.');
     }
-    final total = price + _vat(price, _data);
     if (!await _confirm(
       'Confirm support plan',
       '${_rowName(type)}\nWallet charge including VAT: ${_money(total)}',
@@ -699,6 +701,7 @@ extension _ArenaServices on _ArenaSectionState {
       fields: {
         'session_type_id': type['id'],
         'coupon_code': coupon,
+        'expected_total': total,
         'idempotency_token': arenaRequestId(),
       },
       retryable: true,
@@ -907,8 +910,10 @@ extension _ArenaServices on _ArenaSectionState {
 
 String _humanize(String value) => value.replaceAll('_', ' ');
 bool _enabled(Object? value) => value == true || value == 1 || value == '1';
-num? _sessionPrice(ArenaData type) =>
-    arenaNumber(type['price'] ?? type['amount']);
+num? _confirmedTotal(Object? value) {
+  final amount = arenaNumber(value);
+  return amount != null && amount >= 0 ? amount : null;
+}
 
 num _checkoutTotal(ArenaData quote, String key) {
   if (quote['can_purchase'] == false) {

@@ -22,7 +22,7 @@ class GenerateAccountNumberRepository {
       );
 
       return BaseResponse<GenerateAccountNumberResponse>(
-        status: response.status!,
+        status: response.status,
         data: response,
       );
     } on DioException catch (e) {

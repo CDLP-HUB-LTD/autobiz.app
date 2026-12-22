@@ -6,6 +6,8 @@ import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:autobiz_app/login_screen/view/login_screen.dart';
 import 'package:autobiz_app/main.dart';
+import 'package:autobiz_app/website_screen/view/website_screen.dart';
+import 'package:autobiz_app/arena/view/arena_screen.dart';
 import 'package:autobiz_app/services/notification_service.dart';
 import 'package:autobiz_app/website_screen/presentation/model/public_website_request.dart';
 import 'package:autobiz_app/website_screen/presentation/notifier/public_website_notifier.dart';
@@ -90,11 +92,22 @@ void main() {
     }
 
     await openTab('Sites');
-    expect(find.text('First site'), findsOneWidget);
-    await openTab('Market');
-    expect(find.text('Choose a website'), findsOneWidget);
+    expect(find.text('first.example'), findsOneWidget);
+    final market = find.text('Market Place').first;
+    await tester.ensureVisible(market);
+    await tester.tap(market);
+    await tester.pumpAndSettle();
+    expect(
+      tester.widget<ArenaScreen>(find.byType(ArenaScreen)).domain,
+      'first.example',
+    );
+    await tester.pageBack();
+    await tester.pumpAndSettle();
     await openTab('Activity');
-    expect(find.text('Transactions'), findsOneWidget);
+    expect(
+      find.descendant(of: find.byType(AppBar), matching: find.text('Activity')),
+      findsOneWidget,
+    );
     await openTab('Support');
     expect(find.text('Support Tickets'), findsOneWidget);
     await openTab('Home');
@@ -103,11 +116,27 @@ void main() {
   });
 
   testWidgets(
-    'Website information is reachable from sign-in and drills down by location',
+    'Website information is reachable from Sites and drills down by location',
     (tester) async {
+      final dio = Dio()
+        ..interceptors.add(
+          InterceptorsWrapper(
+            onRequest: (request, handler) {
+              handler.resolve(
+                Response(
+                  requestOptions: request,
+                  statusCode: 200,
+                  data: {'status': true, 'data': []},
+                ),
+              );
+            },
+          ),
+        );
+      addTearDown(dio.close);
       await tester.pumpWidget(
         ProviderScope(
           overrides: [
+            apiDioProvider.overrideWithValue(dio),
             publicWebsiteProvider.overrideWith(
               (ref, request) async => switch (request.command) {
                 PublicWebsiteCommand.countries => [
@@ -123,11 +152,11 @@ void main() {
               },
             ),
           ],
-          child: const MyApp(),
+          child: const MaterialApp(home: WebsitesScreen()),
         ),
       );
       await tester.pumpAndSettle();
-      final info = find.text('Website information');
+      final info = find.byTooltip('Website information');
       await tester.ensureVisible(info);
       await tester.tap(info);
       await tester.pumpAndSettle();

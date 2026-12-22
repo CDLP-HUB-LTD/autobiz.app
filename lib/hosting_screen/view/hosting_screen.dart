@@ -124,10 +124,7 @@ class _HostingScreenState extends ConsumerState<HostingScreen> {
                       padding: EdgeInsets.all(20),
                       decoration: BoxDecoration(
                         gradient: LinearGradient(
-                          colors: [
-                            AppColors.primary,
-                            AppColors.secondary ?? AppColors.primary,
-                          ],
+                          colors: [AppColors.primary, AppColors.secondary],
                           begin: Alignment.topLeft,
                           end: Alignment.bottomRight,
                         ),
@@ -551,7 +548,7 @@ class _HostingScreenState extends ConsumerState<HostingScreen> {
               Container(
                 padding: EdgeInsets.all(15),
                 decoration: BoxDecoration(
-                  color: AppColors.cardBackground ?? Colors.grey.shade50,
+                  color: AppColors.cardBackground,
                   borderRadius: BorderRadius.circular(10),
                 ),
                 child: Column(
@@ -677,7 +674,7 @@ class _HostingScreenState extends ConsumerState<HostingScreen> {
               Container(
                 padding: EdgeInsets.all(15),
                 decoration: BoxDecoration(
-                  color: AppColors.cardBackground ?? Colors.grey.shade50,
+                  color: AppColors.cardBackground,
                   borderRadius: BorderRadius.circular(10),
                 ),
                 child: Column(

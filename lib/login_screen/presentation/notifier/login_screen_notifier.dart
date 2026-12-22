@@ -28,6 +28,45 @@ class LoginScreenNotifier extends AutoDisposeNotifier<LoginScreenState> {
     );
   }
 
+  Future<void> updateProfile(String fullname, String email) => _updateAccount(
+    (user) => user.copyWith(
+      fullname: fullname.isEmpty ? user.fullname : fullname,
+      email: email.isEmpty ? user.email : email,
+    ),
+  );
+
+  Future<void> updateWalletAccounts(List<Map<String, dynamic>> accounts) =>
+      _updateAccount((user) => user.copyWith(userAutoWalletAccount: accounts));
+
+  Future<void> markIdentityVerified(String method) => _updateAccount(
+    (user) => user.copyWith(
+      kyc: (user.kyc ?? Kyc()).copyWith(
+        isBvnVerified: method == 'bvn' ? 'yes' : null,
+        isNinVerified: method == 'nin' ? 'yes' : null,
+      ),
+    ),
+  );
+
+  Future<void> _updateAccount(Data Function(Data) change) async {
+    final login = state.loginScreenResponse;
+    final user = login?.data;
+    if (login == null || user == null || user.apiKey?.isNotEmpty != true) {
+      return;
+    }
+    final updated = login.copyWith(data: change(user));
+    state = state.copyWith(loginScreenResponse: updated);
+    final storage = ref.read(localStorageProvider);
+    await storage.saveLoginResponse(updated);
+    try {
+      final enrolled = await storage.getBiometricLogin();
+      if (enrolled?.data?.apiKey == user.apiKey) {
+        await storage.saveBiometricLogin(updated);
+      }
+    } catch (_) {
+      // An unavailable biometric cache must not turn a completed bank request into a retry.
+    }
+  }
+
   Future<void> loginScreen({
     required void Function(String message) onSuccess,
     required LoginScreenRequest data,

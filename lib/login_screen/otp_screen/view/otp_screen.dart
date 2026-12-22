@@ -138,14 +138,6 @@ class _OTPVerificationScreenState extends ConsumerState<OTPVerificationScreen>
     setState(() {});
   }
 
-  void _handleBackspace(String value, int index) {
-    if (value.isEmpty && index > 0) {
-      _focusNodes[index - 1].requestFocus();
-      _otpControllers[index - 1].clear();
-    }
-    setState(() {});
-  }
-
   // Show success snackbar
   void _showSuccessSnackBar(String message) {
     if (!mounted) return;

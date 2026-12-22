@@ -1,5 +1,3 @@
-// ignore_for_file: avoid_print
-
 import 'package:autobiz_app/complete_kyc/presentation/model/complete_kyc_request.dart';
 import 'package:autobiz_app/complete_kyc/presentation/notifier/complete_kyc_state.dart';
 import 'package:autobiz_app/complete_kyc/presentation/repository/complete_kyc_repository.dart';
@@ -27,59 +25,23 @@ class CompletekycNotifier extends AutoDisposeNotifier<CompletekycState> {
     try {
       final value = await _completekycRepository.completekyc(data);
 
-      print('💡💡[LOG]💡💡 Repository returned: ${value.toString()}');
-
-      // Get the server message - try multiple sources
-      String serverMessage = '';
-      if (value.serverMessage != null && value.serverMessage!.isNotEmpty) {
-        serverMessage = value.serverMessage!;
-      } else if (value.data?.data?.trueResponse != null &&
-          value.data!.data!.trueResponse!.isNotEmpty) {
-        serverMessage = value.data!.data!.trueResponse!;
-      }
-
-      print('💡💡[LOG]💡💡 Final server message: "$serverMessage"');
-
-      // Check for known failure messages
-      bool isFailure =
-          serverMessage.toLowerCase().contains(
-            'did not meet verification criteria',
-          ) ||
-          serverMessage.toLowerCase().contains('verification done already') ||
-          serverMessage.toLowerCase().contains('invalid') ||
-          serverMessage.toLowerCase().contains('failed') ||
-          serverMessage.toLowerCase().contains('error');
-
-      if (value.status == true && !isFailure) {
-        // Real success
-        print('💡💡[LOG]💡💡 Treating as SUCCESS');
+      final message =
+          value.data?.serverMessage ??
+          value.serverMessage ??
+          value.data?.data?.trueResponse;
+      if (value.status) {
         state = state.copyWith(
           completekycState: LoadState.success,
           completekycResponse: value.data,
         );
-        onSuccess(
-          serverMessage.isNotEmpty ? serverMessage : 'Verification successful',
-        );
+        onSuccess(message ?? 'Verification successful');
       } else {
-        // Failure
-        print('💡💡[LOG]💡💡 Treating as FAILURE');
-        print('💡💡[LOG]💡💡 Will call onError with: "$serverMessage"');
-
         state = state.copyWith(completekycState: LoadState.idle);
-
-        // Force the callback to work by using a future
-        Future.microtask(() {
-          print('💡💡[LOG]💡💡 Executing onError callback...');
-          onError(
-            serverMessage.isNotEmpty ? serverMessage : 'Verification failed',
-          );
-          print('💡💡[LOG]💡💡 onError callback completed');
-        });
+        onError(message ?? 'Verification failed');
       }
-    } catch (e) {
-      print('💡💡[LOG]💡💡 Exception caught: $e');
+    } catch (_) {
       state = state.copyWith(completekycState: LoadState.idle);
-      Future.microtask(() => onError(e.toString()));
+      onError('Could not confirm verification. Please try again.');
     }
   }
 }

@@ -1,5 +1,7 @@
 import 'dart:convert';
 
+import 'package:autobiz_app/arena/presentation/notifier/payment_recovery.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:autobiz_app/arena/presentation/model/arena_request.dart';
 import 'package:autobiz_app/arena/presentation/model/arena_response.dart';
 import 'package:autobiz_app/arena/presentation/repository/arena_repository.dart';
@@ -15,6 +17,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
+  setUp(() => FlutterSecureStorage.setMockInitialValues({}));
   testWidgets('Feedback uses the top safe area and standard result colors', (
     tester,
   ) async {
@@ -115,7 +118,10 @@ void main() {
     );
     await tester.pumpWidget(
       ProviderScope(
-        overrides: [apiDioProvider.overrideWithValue(dio)],
+        overrides: [
+          apiDioProvider.overrideWithValue(dio),
+          paymentOwnerProvider.overrideWithValue('fixture'),
+        ],
         child: const MaterialApp(home: ArenaScreen(domain: 'shop.example')),
       ),
     );
@@ -203,7 +209,10 @@ void main() {
     );
     await tester.pumpWidget(
       ProviderScope(
-        overrides: [apiDioProvider.overrideWithValue(dio)],
+        overrides: [
+          apiDioProvider.overrideWithValue(dio),
+          paymentOwnerProvider.overrideWithValue('fixture'),
+        ],
         child: const MaterialApp(home: ArenaScreen(domain: 'shop.example')),
       ),
     );
@@ -334,10 +343,11 @@ void main() {
               'can_afford': true,
               'coupon': {'code': 'WELCOME10', 'discount': 500},
             },
-            'purchase_item' => <String, dynamic>{},
+            'purchase_catalog_item' when request['total_amount'] == 4837.50 =>
+              <String, dynamic>{},
             _ => throw StateError('Unexpected request: ${request['cmd']}'),
           };
-          if (request['cmd'] == 'purchase_item') paid = true;
+          if (request['cmd'] == 'purchase_catalog_item') paid = true;
           handler.resolve(
             Response(
               requestOptions: options,
@@ -350,7 +360,10 @@ void main() {
     );
 
     final providers = ProviderContainer(
-      overrides: [apiDioProvider.overrideWithValue(dio)],
+      overrides: [
+        apiDioProvider.overrideWithValue(dio),
+        paymentOwnerProvider.overrideWithValue('fixture'),
+      ],
     );
     addTearDown(providers.dispose);
     final dashboardWallet = providers.listen(
@@ -467,13 +480,15 @@ void main() {
     await tester.tap(find.text('Pay'));
     await tester.pumpAndSettle();
     expect(paid, isTrue);
-    expect(requests.singleWhere((r) => r['cmd'] == 'purchase_item'), {
+    expect(requests.singleWhere((r) => r['cmd'] == 'purchase_catalog_item'), {
       'process': arena,
-      'cmd': 'purchase_item',
+      'cmd': 'purchase_catalog_item',
+      'request_id': matches(RegExp(r'^[a-f0-9-]{36}$')),
       'domain': 'test.example',
       'item_type': 'feature',
       'item_code': 'seo_tools',
       'expected_amount': 5000,
+      'total_amount': 4837.50,
       'coupon_code': 'WELCOME10',
     });
     expect(find.text('Wallet balance: ₦5,162.50'), findsOneWidget);
@@ -558,7 +573,10 @@ void main() {
       );
       await tester.pumpWidget(
         ProviderScope(
-          overrides: [apiDioProvider.overrideWithValue(dio)],
+          overrides: [
+            apiDioProvider.overrideWithValue(dio),
+            paymentOwnerProvider.overrideWithValue('fixture'),
+          ],
           child: const MaterialApp(home: ArenaScreen(domain: 'test.example')),
         ),
       );
@@ -714,7 +732,10 @@ void main() {
     );
     await tester.pumpWidget(
       ProviderScope(
-        overrides: [apiDioProvider.overrideWithValue(dio)],
+        overrides: [
+          apiDioProvider.overrideWithValue(dio),
+          paymentOwnerProvider.overrideWithValue('fixture'),
+        ],
         child: const MaterialApp(home: ArenaScreen(domain: 'test.example')),
       ),
     );
@@ -829,7 +850,10 @@ void main() {
 
       await tester.pumpWidget(
         ProviderScope(
-          overrides: [apiDioProvider.overrideWithValue(dio)],
+          overrides: [
+            apiDioProvider.overrideWithValue(dio),
+            paymentOwnerProvider.overrideWithValue('fixture'),
+          ],
           child: const MaterialApp(home: ArenaScreen(domain: 'test.example')),
         ),
       );

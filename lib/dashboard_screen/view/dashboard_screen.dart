@@ -1556,6 +1556,7 @@ import 'package:autobiz_app/arena/view/widgets/marketplace_button.dart';
 import 'package:autobiz_app/core/widgets/top_snack_bar.dart';
 import 'package:autobiz_app/complete_kyc/view/complete_kyc_screen.dart';
 import 'package:autobiz_app/const/app_colors.dart';
+import 'package:autobiz_app/generate_account/view/generate_account_number.dart';
 import 'package:autobiz_app/hosting_screen/presentation/notifier/refresh_data_notifier.dart';
 import 'package:autobiz_app/login_screen/presentation/notifier/login_screen_notifier.dart';
 import 'package:autobiz_app/login_screen/view/login_screen.dart';
@@ -2305,7 +2306,12 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
                           const SizedBox(height: 14),
                           const ArenaCampaignCard(),
                           const SizedBox(height: 12),
-                          _walletAccounts(accounts),
+                          _walletAccounts(
+                            accounts,
+                            verified:
+                                account?.kyc?.isBvnVerified == 'yes' ||
+                                account?.kyc?.isNinVerified == 'yes',
+                          ),
                           const SizedBox(height: 24),
                           Row(
                             children: [
@@ -2493,7 +2499,10 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
     ),
   );
 
-  Widget _walletAccounts(List<Map<String, dynamic>> accounts) => Card(
+  Widget _walletAccounts(
+    List<Map<String, dynamic>> accounts, {
+    required bool verified,
+  }) => Card(
     margin: EdgeInsets.zero,
     child: Padding(
       padding: const EdgeInsets.all(16),
@@ -2506,15 +2515,25 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
           ),
           const SizedBox(height: 8),
           if (accounts.isEmpty) ...[
-            const Text(
-              'Complete identity verification to get a wallet account number.',
+            Text(
+              verified
+                  ? 'Generate your wallet account number.'
+                  : 'Complete identity verification to get a wallet account number.',
               style: TextStyle(color: AppColors.textSecondary),
             ),
             Align(
               alignment: Alignment.centerLeft,
               child: TextButton(
-                onPressed: _navigateToCompleteKyc,
-                child: const Text('Complete KYC'),
+                onPressed: verified
+                    ? () => Navigator.of(context).push(
+                        MaterialPageRoute(
+                          builder: (_) => const GenerateAccountNumber(),
+                        ),
+                      )
+                    : _navigateToCompleteKyc,
+                child: Text(
+                  verified ? 'Generate Account Number' : 'Complete KYC',
+                ),
               ),
             ),
           ] else ...[

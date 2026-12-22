@@ -13,9 +13,16 @@ class ArenaReply {
 }
 
 class ArenaException implements Exception {
-  const ArenaException(this.message, {this.uncertain = false});
+  const ArenaException(
+    this.message, {
+    this.uncertain = false,
+    this.terminal = false,
+    this.reference,
+  });
   final String message;
   final bool uncertain;
+  final bool terminal;
+  final String? reference;
 
   @override
   String toString() => message;

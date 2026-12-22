@@ -5,6 +5,9 @@ import 'package:autobiz_app/login_screen/presentation/notifier/login_screen_noti
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../presentation/member_profile.dart';
+import 'profile_editor.dart';
+
 final _biometricEnabledProvider = FutureProvider.autoDispose<bool>(
   (ref) => ref.watch(biometricSignInProvider).isEnabled(),
 );
@@ -18,6 +21,40 @@ class ProfileScreen extends ConsumerStatefulWidget {
 
 class _ProfileScreenState extends ConsumerState<ProfileScreen> {
   bool _busy = false;
+
+  Future<void> _edit(MemberProfile profile, ProfileField field) async {
+    if (_busy) return;
+    final saved = await showDialog<bool>(
+      context: context,
+      barrierDismissible: false,
+      builder: (_) => ProfileEditor(profile: profile, field: field),
+    );
+    if (!mounted || saved != true) return;
+    setState(() => _busy = true);
+    try {
+      ref.invalidate(memberProfileProvider);
+      await ref.read(memberProfileProvider.future);
+      if (mounted) {
+        showTopSnackBar(
+          context,
+          const SnackBar(content: Text('Profile updated.')),
+          isSuccess: true,
+        );
+      }
+    } catch (_) {
+      if (mounted) {
+        showTopSnackBar(
+          context,
+          const SnackBar(
+            content: Text('Saved. Refresh to load the latest details.'),
+          ),
+          isSuccess: false,
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
 
   Future<void> _setBiometrics(bool enabled) async {
     final login = ref.read(loginScreenNotifierProvider).loginScreenResponse;
@@ -55,11 +92,49 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
         .watch(loginScreenNotifierProvider)
         .loginScreenResponse
         ?.data;
+    if (account?.apiKey?.isNotEmpty == true &&
+        account?.restrictedPushOnly == false) {
+      ref.listen(memberProfileProvider, (_, next) {
+        if (next case AsyncData(:final value)) {
+          if (value.name != account?.fullname ||
+              value.email != account?.email) {
+            ref
+                .read(loginScreenNotifierProvider.notifier)
+                .updateProfile(value.name, value.email);
+          }
+        }
+      });
+    }
+    final result =
+        account?.apiKey?.isNotEmpty == true &&
+            account?.restrictedPushOnly == false
+        ? ref.watch(memberProfileProvider)
+        : null;
+    final profile = result?.valueOrNull;
+    final name = profile?.name;
+    final email = profile?.email ?? account?.email ?? '';
+    final editable =
+        profile != null &&
+        !_busy &&
+        result?.isLoading != true &&
+        result?.hasError != true;
     final enabled = supportsBiometricSignIn
         ? ref.watch(_biometricEnabledProvider)
         : null;
     return Scaffold(
-      appBar: AppBar(title: const Text('Profile')),
+      appBar: AppBar(
+        title: const Text('Profile'),
+        actions: [
+          if (result != null)
+            IconButton(
+              tooltip: 'Refresh Profile',
+              onPressed: _busy
+                  ? null
+                  : () => ref.invalidate(memberProfileProvider),
+              icon: const Icon(Icons.refresh),
+            ),
+        ],
+      ),
       body: Center(
         heightFactor: 1,
         child: ConstrainedBox(
@@ -77,7 +152,9 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                     ),
                     const SizedBox(height: 12),
                     Text(
-                      account?.fullname ?? 'Your account',
+                      name?.isNotEmpty == true
+                          ? name!
+                          : account?.fullname ?? 'Your account',
                       style: Theme.of(context).textTheme.titleLarge,
                     ),
                     const SizedBox(height: 12),
@@ -86,16 +163,54 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                         title: const Text('Username'),
                         subtitle: Text(account!.username!),
                       ),
-                    if (account?.email?.isNotEmpty == true)
+                    if (result?.isLoading == true)
+                      const LinearProgressIndicator(),
+                    if (result?.hasError == true)
+                      TextButton(
+                        onPressed: () => ref.invalidate(memberProfileProvider),
+                        child: const Text(
+                          'Could not load profile. Tap to retry.',
+                        ),
+                      ),
+                    if (profile != null)
+                      ListTile(
+                        title: const Text('Edit Name'),
+                        leading: const Icon(Icons.edit_outlined),
+                        onTap: editable
+                            ? () => _edit(profile, ProfileField.name)
+                            : null,
+                      ),
+                    if (email.isNotEmpty || profile != null)
                       ListTile(
                         title: const Text('Email'),
-                        subtitle: Text(account!.email!),
+                        subtitle: Text(email.isEmpty ? 'Not set' : email),
                       ),
+                    if (profile != null)
+                      for (final field in ProfileField.values.skip(1))
+                        if (profile.editable ||
+                            field.key != null &&
+                                profile.values[field.key]!.isNotEmpty)
+                          ListTile(
+                            title: Text(field.title),
+                            subtitle: field.key == null
+                                ? null
+                                : Text(
+                                    profile.values[field.key]!.isEmpty
+                                        ? 'Not set'
+                                        : profile.values[field.key]!,
+                                  ),
+                            trailing: profile.editable
+                                ? const Icon(Icons.edit_outlined)
+                                : null,
+                            onTap: editable && profile.editable
+                                ? () => _edit(profile, field)
+                                : null,
+                          ),
                     const SizedBox(height: 8),
                   ],
                 ),
               ),
-              if (account?.email?.trim().isNotEmpty == true) ...[
+              if (email.isNotEmpty) ...[
                 const SizedBox(height: 16),
                 Card(
                   child: ListTile(
@@ -107,9 +222,8 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                     trailing: const Icon(Icons.chevron_right),
                     onTap: () => Navigator.of(context).push(
                       MaterialPageRoute<void>(
-                        builder: (_) => ForgotPasswordScreen(
-                          accountEmail: account!.email!.trim(),
-                        ),
+                        builder: (_) =>
+                            ForgotPasswordScreen(accountEmail: email.trim()),
                       ),
                     ),
                   ),
